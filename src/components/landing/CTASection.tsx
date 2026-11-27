@@ -1,85 +1,207 @@
 "use client";
 
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
-import { ArrowRight } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowRight, Check, Loader2 } from "lucide-react";
 import { track } from "@/lib/analytics";
+import { cn } from "@/lib/utils";
+import { PriceWatchError, requestPriceWatch } from "@/lib/price-watch";
+import { FEATURED_MODELS } from "@/lib/agent-cost";
 
-export function CTASection() {
+const EASE = [0.22, 1, 0.36, 1] as const;
+const MAX_MODELS = 20;
+const DEFAULT_PICKS = ["claude-sonnet-5-5", "gpt-5.5"];
+
+/* ─────────────────────────────────────────────
+   The close. Two ways out of the page, side by
+   side: start now, or, if not yet, leave an
+   address and hear only when a model you use
+   changes price or gets a retirement date.
+   ───────────────────────────────────────────── */
+export function CTASection({ models = FEATURED_MODELS }: { models?: string[] }) {
   return (
-    <section className="relative py-20 sm:py-32 overflow-hidden">
-      <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-          className="relative text-center"
-        >
-          {/* Ambient glow behind */}
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-150 h-75 bg-sky-500/4 rounded-full blur-[120px] pointer-events-none" />
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-75 h-37.5 bg-indigo-500/3 rounded-full blur-[80px] pointer-events-none" />
-
-          {/* Concentric rings */}
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none">
-            <div className="w-125 h-125 rounded-full border border-white/3" />
-          </div>
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none">
-            <div className="w-175 h-175 rounded-full border border-white/3" />
-          </div>
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none">
-            <div className="w-225 h-225 rounded-full border border-white/3" />
-          </div>
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none">
-            <div className="w-275 h-275 rounded-full border border-white/3" />
-          </div>
-
-          <div className="relative z-10">
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white tracking-tight leading-[1.1] mb-6">
-              Stop guessing.
-              <br />
-              <span className="text-neutral-500">Start tracking.</span>
+    <section id="start" className="relative py-24 sm:py-32">
+      <div className="mx-auto w-full max-w-7xl px-5 sm:px-6 lg:px-8">
+        <div className="relative grid overflow-hidden rounded-[32px] border border-white/8 bg-[#111113] lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -left-40 -top-40 size-[34rem] rounded-full bg-brand/20 blur-[120px]"
+          />
+          <div className="relative flex flex-col p-8 sm:p-12 lg:p-16">
+            <span className="inline-flex w-fit items-center rounded-full border border-white/10 px-3.5 py-1 text-[12.5px] text-neutral-400">
+              Ready now
+            </span>
+            <h2 className="font-display mt-7 max-w-[15ch] text-[2.6rem] font-medium leading-[0.98] tracking-[-0.045em] text-white sm:text-[4rem] lg:text-[4.75rem]">
+              Start with the agent that costs the most.
             </h2>
-
-            <p className="text-neutral-500 text-base sm:text-lg max-w-lg mx-auto mb-10 leading-relaxed">
-              Set up in under two minutes. Free cloud, or self-host. No
-              credit card, no vendor lock-in.
+            <p className="mt-6 max-w-[40ch] text-[17px] leading-7 text-neutral-400">
+              Free hosted cloud, or the same MIT-licensed stack on your servers.
+              Two minutes to the first priced call. No card.
             </p>
-
-            <div className="flex flex-col sm:flex-row sm:flex-wrap items-center justify-center gap-3">
+            <div className="mt-auto flex flex-wrap items-center gap-3 pt-12">
               <Link
                 href="/auth/register"
-                onClick={() =>
-                  track("click_signup", { location: "cta_section" })
-                }
-                className="group inline-flex w-full sm:w-auto items-center justify-center gap-2 px-7 py-3.5 text-sm font-medium text-[#0a0a0b] bg-white hover:bg-neutral-100 rounded-xl transition-all duration-200 shadow-[0_1px_32px_rgba(255,255,255,0.08)]"
+                onClick={() => track("click_signup", { location: "cta_section" })}
+                className="group inline-flex items-center gap-2 rounded-full bg-brand px-7 py-3.5 text-[14px] font-medium text-ink transition-colors hover:bg-[#7dd3fc]"
               >
-                Create Free Account
-                <ArrowRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+                Create a free account
+                <ArrowRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden />
               </Link>
               <a
                 href="https://github.com/agentcost-ai/agentcost-sdk"
                 target="_blank"
                 rel="noopener noreferrer"
-                onClick={() =>
-                  track("github_clicked", { location: "cta_section" })
-                }
-                className="inline-flex w-full sm:w-auto items-center justify-center gap-2 px-7 py-3.5 text-sm font-medium text-neutral-400 hover:text-white border border-white/8 hover:border-white/15 rounded-xl transition-all duration-200 hover:bg-white/2"
+                onClick={() => track("github_clicked", { location: "cta_section" })}
+                className="inline-flex items-center gap-2 rounded-full border border-white/12 px-7 py-3.5 text-[14px] font-medium text-neutral-200 transition-colors hover:border-white/25 hover:text-white"
               >
-                <svg className="size-4" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z" />
-                </svg>
-                Star on GitHub
+                Read the source on GitHub
               </a>
             </div>
-
-            {/* Micro detail */}
-            <p className="mt-8 text-xs text-neutral-700 font-mono tracking-wide">
-              MIT License · Free cloud or Docker self-host · No lock-in
-            </p>
           </div>
-        </motion.div>
+
+          <WatchForm models={models} />
+        </div>
       </div>
     </section>
+  );
+}
+
+type State =
+  | { kind: "idle" }
+  | { kind: "sending" }
+  | { kind: "sent"; email: string }
+  | { kind: "error"; message: string };
+
+function WatchForm({ models }: { models: string[] }) {
+  const [picked, setPicked] = useState<string[]>(() => DEFAULT_PICKS.filter((m) => models.includes(m)));
+  const [email, setEmail] = useState("");
+  const [state, setState] = useState<State>({ kind: "idle" });
+
+  const toggle = (m: string) =>
+    setPicked((p) => (p.includes(m) ? p.filter((x) => x !== m) : p.length < MAX_MODELS ? [...p, m] : p));
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!picked.length) {
+      setState({ kind: "error", message: "Pick at least one model to watch." });
+      return;
+    }
+    setState({ kind: "sending" });
+    try {
+      await requestPriceWatch(email.trim(), picked);
+      track("price_watch_requested", { models: picked.length });
+      setState({ kind: "sent", email: email.trim() });
+    } catch (err) {
+      setState({
+        kind: "error",
+        message: err instanceof PriceWatchError ? err.message : "Something went wrong. Try again in a minute.",
+      });
+    }
+  };
+
+  return (
+    <div className="relative m-3 flex flex-col rounded-[24px] border border-white/8 bg-[#0a0a0b] p-7 text-white sm:m-4 sm:p-10">
+      <span className="inline-flex w-fit items-center rounded-full border border-white/10 px-3.5 py-1 text-[12.5px] text-neutral-400">
+        Not yet?
+      </span>
+      <h3 className="font-display mt-7 text-[2rem] font-medium leading-[1.04] tracking-[-0.035em] sm:text-[2.4rem]">
+        Watch the models you pay for.
+      </h3>
+      <p className="mt-4 text-[15px] leading-6 text-neutral-400">
+        One email when one of them changes price or gets a retirement date.
+        Nothing else, and one click to stop.
+      </p>
+
+      <AnimatePresence mode="wait" initial={false}>
+        {state.kind === "sent" ? (
+          <motion.div
+            key="sent"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, ease: EASE }}
+            className="mt-10 rounded-2xl bg-white p-6 text-ink"
+            role="status"
+          >
+            <Check className="size-5" aria-hidden />
+            <p className="mt-3 text-[17px] font-medium">Check your inbox.</p>
+            <p className="mt-1.5 text-[14px] leading-6 text-ink/70">
+              We sent a confirmation link to {state.email}. Nothing is watched until you press it.
+            </p>
+          </motion.div>
+        ) : (
+          <motion.form
+            key="form"
+            onSubmit={submit}
+            initial={false}
+            exit={{ opacity: 0, y: -6 }}
+            className="mt-8 flex flex-1 flex-col"
+          >
+            <fieldset>
+              <legend className="text-[12px] text-neutral-500">
+                Models · {picked.length} picked
+              </legend>
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {models.map((m) => {
+                  const on = picked.includes(m);
+                  return (
+                    <button
+                      key={m}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => toggle(m)}
+                      className={cn(
+                        "rounded-full px-2.5 py-1 font-mono text-[11.5px] transition-colors",
+                        on ? "bg-white text-ink" : "bg-white/6 text-neutral-400 hover:bg-white/10 hover:text-white",
+                      )}
+                    >
+                      {m}
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
+
+            <div className="mt-auto pt-8">
+              <label htmlFor="watch-email" className="sr-only">
+                Email address
+              </label>
+              <div className="flex rounded-full bg-white/6 p-1 ring-1 ring-white/10 focus-within:ring-white/40">
+                <input
+                  id="watch-email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  placeholder="you@company.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="min-w-0 flex-1 bg-transparent px-4 text-[14px] text-white outline-none placeholder:text-neutral-600"
+                />
+                <button
+                  type="submit"
+                  disabled={state.kind === "sending"}
+                  className="inline-flex shrink-0 items-center gap-2 rounded-full bg-brand px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-[#7dd3fc] disabled:opacity-60"
+                >
+                  {state.kind === "sending" && <Loader2 className="size-3.5 animate-spin" aria-hidden />}
+                  Watch
+                </button>
+              </div>
+              {state.kind === "error" && (
+                <p role="alert" className="mt-3 text-[13px] text-red-400">
+                  {state.message}
+                </p>
+              )}
+              <p className="mt-3 text-[12px] text-neutral-600">
+                Used only for these alerts. See the{" "}
+                <Link href="/privacy" className="underline underline-offset-2 hover:text-neutral-400">
+                  privacy policy
+                </Link>
+                .
+              </p>
+            </div>
+          </motion.form>
+        )}
+      </AnimatePresence>
+    </div>
   );
 }

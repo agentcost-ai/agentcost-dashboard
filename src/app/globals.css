@@ -28,7 +28,7 @@
      to the inherited body font. Inline substitutes the var() into the utility
      itself, so it resolves against the element instead. */
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, monospace;
-  --font-display: var(--font-newsreader), "Iowan Old Style", Georgia, "Times New Roman", serif;
+  --font-display: var(--font-geist), var(--font-inter), "Segoe UI", system-ui, sans-serif;
 }
 
 /* Tokens that used to live in tailwind.config.ts.
@@ -55,6 +55,12 @@
   --color-primary-800: #525252;
   --color-primary-900: #404040;
   --color-primary-950: #262626;
+
+  /* Marketing accents. Used as whole surfaces on the landing page (the
+     question cards, the week-one figures), never inside the dashboard,
+     where the neutral ramp above stays the rule. */
+  --color-brand: #38bdf8;
+  --color-ink: #0a0a0b;
 
   --animate-fade-in: fadeIn 0.3s ease-out;
   --animate-slide-down: slideDown 0.2s ease-out;

@@ -1,34 +1,60 @@
 "use client";
 
+import { useRef } from "react";
 import Link from "next/link";
-import { motion, useReducedMotion } from "framer-motion";
-import { ArrowRight } from "lucide-react";
+import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { track } from "@/lib/analytics";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 /* ─────────────────────────────────────────────
    Hero. The headline asks; the product answers.
-   The only visual is a real capture of the
-   Agents page in demo mode (public/hero/*),
-   re-exported whenever that page changes.
+   The real Agents page (public/hero/*) sits in
+   perspective and flattens as you scroll; the
+   widgets around it are read from the same demo
+   week, so every number is one /demo shows.
    ───────────────────────────────────────────── */
 export function HeroSection() {
   const reduced = useReducedMotion();
-  const rise = (delay: number, y = 18) => ({
+  const stage = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ target: stage, offset: ["start end", "start 0.2"] });
+  const rotateX = useTransform(scrollYProgress, [0, 1], [reduced ? 0 : 24, 0]);
+  const scale = useTransform(scrollYProgress, [0, 1], [reduced ? 1 : 0.9, 1]);
+
+  const rise = (delay: number, y = 16) => ({
     initial: { opacity: 0, y: reduced ? 0 : y },
     animate: { opacity: 1, y: 0 },
     transition: { duration: reduced ? 0 : 0.9, delay: reduced ? 0 : delay, ease: EASE },
   });
 
   return (
-    <section className="relative overflow-hidden pt-36 lg:pt-48">
-      <div className="mx-auto w-full max-w-7xl px-5 sm:px-6 lg:px-8">
-        <h1 className="font-display max-w-[22ch] text-[2.4rem] font-normal leading-[1.02] tracking-[-0.02em] text-white sm:text-[3.6rem] lg:text-[4.5rem] xl:text-[5.25rem]">
-          <motion.span {...rise(0.05)} className="block">
+    <section id="hero" className="relative pt-32 lg:pt-40">
+      {/* One soft light from above, nothing else. */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-[720px] bg-[radial-gradient(ellipse_42%_60%_at_50%_0%,rgba(255,255,255,0.09),transparent_70%)]"
+      />
+
+      <div className="relative mx-auto w-full max-w-7xl px-5 text-center sm:px-6 lg:px-8">
+        <motion.div {...rise(0)}>
+          <Link
+            href="/docs/coding-agents"
+            onClick={() => track("announcement_clicked", { feature: "coding_agents", location: "hero" })}
+            className="group inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] py-1 pl-1 pr-3.5 text-[13px] text-neutral-300 transition-colors hover:border-white/20 hover:text-white"
+          >
+            <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-medium text-ink">New</span>
+            <span className="sm:hidden">Claude Code &amp; Codex tracking</span>
+            <span className="hidden sm:inline">Claude Code and Codex, with guardrails that block</span>
+            <ArrowRight className="size-3 transition-transform group-hover:translate-x-0.5" aria-hidden />
+          </Link>
+        </motion.div>
+
+        <h1 className="font-display mx-auto mt-8 max-w-[16ch] text-[2.75rem] font-medium leading-[0.98] tracking-[-0.045em] text-white sm:text-[4.25rem] lg:text-[5.75rem]">
+          <motion.span {...rise(0.06)} className="block">
             Your AI bill spiked.
           </motion.span>
-          <motion.span {...rise(0.13)} className="block">
+          <motion.span {...rise(0.14)} className="block text-neutral-500">
             Which agent did it?
           </motion.span>
         </h1>
@@ -36,82 +62,74 @@ export function HeroSection() {
         {/* h2, not p: the only heading on the site carrying the brand name,
             so it has to stay in the document outline. */}
         <motion.h2
-          {...rise(0.3, 12)}
-          className="mt-7 max-w-[46ch] text-[17px] font-normal leading-7 text-neutral-400 sm:text-lg"
+          {...rise(0.28, 10)}
+          className="mx-auto mt-7 max-w-[44ch] text-[16px] font-normal leading-7 text-neutral-400 sm:text-[18px]"
         >
           AgentCost is open-source LLM cost tracking: every call traced to the
           agent that made it. Python and TypeScript, 3,500+ models, MIT licensed.
         </motion.h2>
 
-        <motion.div
-          {...rise(0.38, 12)}
-          className="mt-10 flex flex-wrap items-center justify-between gap-x-8 gap-y-5"
-        >
-          <div className="flex items-center gap-7">
-            <Link
-              href="/auth/register"
-              onClick={() => track("click_signup", { location: "hero" })}
-              className="inline-flex items-center rounded-full bg-white px-6 py-3 text-sm font-medium text-[#0a0a0b] transition-colors hover:bg-neutral-200"
-            >
-              Start free
-            </Link>
-            <Link
-              href="/demo?src=hero"
-              className="group inline-flex items-center gap-1.5 text-sm font-medium text-neutral-300 transition-colors hover:text-white"
-            >
-              See the live demo
-              <ArrowRight
-                className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
-                aria-hidden
-              />
-            </Link>
-          </div>
-
+        <motion.div {...rise(0.36, 10)} className="mt-10 flex flex-wrap items-center justify-center gap-3">
           <Link
-            href="/docs/coding-agents"
-            onClick={() => track("announcement_clicked", { feature: "coding_agents", location: "hero" })}
-            className="group inline-flex items-center gap-1.5 text-sm text-neutral-500 transition-colors hover:text-neutral-200"
+            href="/auth/register"
+            onClick={() => track("click_signup", { location: "hero" })}
+            className="inline-flex items-center rounded-full bg-brand px-6 py-3 text-[14px] font-medium text-ink transition-colors hover:bg-[#7dd3fc]"
           >
-            <span className="font-medium text-neutral-200">New</span>
-            <span className="sm:hidden">Claude Code &amp; Codex tracking</span>
-            <span className="hidden sm:inline">
-              Track Claude Code, Codex and Antigravity, with guardrails that block
-            </span>
-            <ArrowRight
-              className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
-              aria-hidden
-            />
+            Start free
+          </Link>
+          <Link
+            href="/demo?src=hero"
+            className="group inline-flex items-center gap-1.5 rounded-full border border-white/12 px-6 py-3 text-[14px] font-medium text-neutral-200 transition-colors hover:border-white/25 hover:text-white"
+          >
+            Open the live demo
+            <ArrowUpRight className="size-3.5 transition-transform group-hover:-translate-y-px group-hover:translate-x-px" aria-hidden />
           </Link>
         </motion.div>
+      </div>
 
-        <motion.div {...rise(0.48, 28)} className="relative mt-16 lg:mt-20">
-          <div className="max-h-[320px] overflow-hidden rounded-t-[10px] border border-b-0 border-white/10 bg-[#0b0b0d] sm:max-h-[440px] lg:max-h-[560px] xl:max-h-[620px]">
-            <img
-              src="/hero/agents-1600.webp"
-              srcSet="/hero/agents-1600.webp 1600w, /hero/agents-3200.webp 3200w"
-              sizes="(min-width: 1280px) 1216px, 100vw"
-              width={1600}
-              height={750}
-              alt="AgentCost Agents page: nine agents ranked by spend over the last 7 days, support-triage-agent first and Claude Code second"
-              fetchPriority="high"
-              decoding="async"
-              className="hidden w-full sm:block"
-            />
-            <img
-              src="/hero/agents-mobile.webp"
-              width={358}
-              height={810}
-              alt="AgentCost Agents page: nine agents ranked by spend, including Claude Code and Codex"
-              fetchPriority="high"
-              decoding="async"
-              className="w-full sm:hidden"
-            />
-          </div>
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-linear-to-t from-[#0a0a0b] to-transparent"
-          />
-        </motion.div>
+      {/* Stage: the product, tilted back, flattening as you scroll. */}
+      <div ref={stage} className="relative mx-auto mt-16 w-full max-w-[1320px] px-5 sm:px-6 lg:mt-24 lg:px-8">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-[15%] top-10 h-[60%] rounded-full bg-brand/10 blur-[120px]"
+        />
+        <div style={{ perspective: 1800 }}>
+          <motion.div
+            {...rise(0.45, 40)}
+            style={{ rotateX, scale, transformOrigin: "center top" }}
+            className="relative mx-auto max-w-[1180px]"
+          >
+            <div className="overflow-hidden rounded-[14px] border border-white/10 bg-[#0b0b0d] p-1.5 shadow-[0_60px_120px_-40px_rgba(0,0,0,0.9)] sm:rounded-[20px] sm:p-2">
+              <div className="max-h-[420px] overflow-hidden rounded-[10px] sm:max-h-[520px] sm:rounded-[14px] lg:max-h-[620px]">
+                <img
+                  src="/hero/agents-1600.webp"
+                  srcSet="/hero/agents-1600.webp 1600w, /hero/agents-3200.webp 3200w"
+                  sizes="(min-width: 1280px) 1180px, 100vw"
+                  width={1600}
+                  height={750}
+                  alt="AgentCost Agents page: nine agents ranked by spend over the last 7 days, support-triage-agent first and Claude Code second"
+                  fetchPriority="high"
+                  decoding="async"
+                  className="hidden w-full sm:block"
+                />
+                <img
+                  src="/hero/agents-mobile.webp"
+                  width={358}
+                  height={810}
+                  alt="AgentCost Agents page: nine agents ranked by spend, including Claude Code and Codex"
+                  fetchPriority="high"
+                  decoding="async"
+                  className="w-full sm:hidden"
+                />
+              </div>
+            </div>
+          </motion.div>
+        </div>
+
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-linear-to-t from-[#0a0a0b] via-[#0a0a0b]/80 to-transparent"
+        />
       </div>
     </section>
   );

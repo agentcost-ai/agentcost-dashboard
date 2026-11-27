@@ -678,8 +678,6 @@ export function demoProfile(): UserProfile {
     created_at: new Date(Date.now() - 92 * 86400_000).toISOString(),
     last_login_at: new Date().toISOString(),
     auth_provider: "demo",
-    user_number: null,
-    milestone_badge: null,
   };
 }
 

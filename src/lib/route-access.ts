@@ -26,6 +26,7 @@ export const PUBLIC_ROUTES = [
   "/contact", // recommending us, so they must never bounce to login.
   "/terms",
   "/privacy",
+  "/alerts", // Price-alert confirm / unsubscribe links, opened from an email.
 ];
 
 /**

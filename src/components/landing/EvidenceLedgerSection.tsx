@@ -70,12 +70,12 @@ const LEDGER: LedgerRow[] = [
    ───────────────────────────────────────────── */
 export function EvidenceLedgerSection() {
   return (
-    <section className="py-20 sm:py-24">
+    <section id="evidence" className="py-20 sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="flex items-baseline justify-between">
-          <p className="text-xs font-medium uppercase tracking-[0.18em] text-sky-400">
+        <div className="flex items-center justify-between">
+          <span className="inline-flex items-center rounded-full border border-white/10 px-3.5 py-1 text-[12.5px] text-neutral-400">
             The blind spot, on the record
-          </p>
+          </span>
           <span className="hidden font-mono text-[11px] text-neutral-600 sm:block">
             every figure sourced
           </span>
@@ -90,10 +90,10 @@ export function EvidenceLedgerSection() {
               target={row.external ? "_blank" : undefined}
               className="group grid gap-x-8 gap-y-1.5 border-b border-white/6 py-5 sm:grid-cols-[176px_240px_minmax(0,1fr)_auto] sm:items-baseline"
             >
-              <span className={cn("text-[12.5px]", row.ours ? "text-sky-300" : "text-neutral-500")}>
+              <span className={cn("text-[12.5px]", row.ours ? "text-brand" : "text-neutral-500")}>
                 {row.who}
               </span>
-              <span className="text-[22px] font-semibold leading-none tracking-tight tabular-nums">
+              <span className="font-display text-[24px] font-medium leading-none tracking-[-0.03em] text-white tabular-nums">
                 {row.figure}
               </span>
               <span className="text-[14px] leading-snug text-neutral-400">{row.line}</span>

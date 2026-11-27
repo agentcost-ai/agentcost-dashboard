@@ -29,6 +29,14 @@
  *   calculator_scenario     { scenario }  — preset picked on /ai-agent-cost-calculator
  *   calculator_model        { model }     — model picked on /ai-agent-cost-calculator
  *   preferred_source_clicked { location } — "preferred source on Google" link clicked
+ *   section_viewed          { section, order } — a homepage section was really on screen
+ *                                           (once per page view; see SectionViews.tsx)
+ *   scroll_depth            { percent }   — homepage scrolled past 25/50/75/100%
+ *   try_role_selected       { role }      — "Try it" role picked (coding|agent|owner)
+ *   try_agent_scenario      { scenario }  — agent shape picked in the "Try it" estimator
+ *   try_agent_model         { model }     — model picked in the "Try it" estimator
+ *   integration_stack_selected { stack }  — How it works stack switch (python|typescript|coding)
+ *   price_watch_requested   { models }    — price-alert signup submitted (model count)
  */
 
 declare global {

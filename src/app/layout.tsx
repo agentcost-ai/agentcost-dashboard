@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono, Caveat, Newsreader } from "next/font/google";
+import { Inter, JetBrains_Mono, Caveat, Geist } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
 import { AuthProvider } from "@/contexts/AuthContext";
@@ -16,13 +16,11 @@ const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
 });
 
-// Landing display face (hero and section headings). Variable, optical size axis on.
-const newsreader = Newsreader({
-  variable: "--font-newsreader",
+// Landing display face (hero and section headings): one geometric sans,
+// set large and tight. Variable weight.
+const geist = Geist({
+  variable: "--font-geist",
   subsets: ["latin"],
-  weight: "variable",
-  style: ["normal"],
-  axes: ["opsz"],
   display: "swap",
 });
 
@@ -105,7 +103,7 @@ export default function RootLayout({
         ></script>
       </head>
       <body
-        className={`${inter.variable} ${newsreader.variable} ${jetbrainsMono.variable} ${caveat.variable} antialiased bg-neutral-950 text-neutral-100`}
+        className={`${inter.variable} ${geist.variable} ${jetbrainsMono.variable} ${caveat.variable} antialiased bg-neutral-950 text-neutral-100`}
         suppressHydrationWarning={true}
       >
         {/* Site-wide structured data. Defined in lib/structured-data.ts so the

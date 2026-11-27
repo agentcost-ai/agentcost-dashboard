@@ -814,8 +814,6 @@ export interface UserProfile {
   created_at: string;
   last_login_at: string | null;
   auth_provider: string;
-  user_number: number | null;
-  milestone_badge: string | null;
 }
 
 export interface SessionInfo {

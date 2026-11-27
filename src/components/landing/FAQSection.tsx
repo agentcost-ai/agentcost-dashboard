@@ -61,10 +61,10 @@ export function FAQSection() {
             transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
             className="text-center mb-16"
           >
-            <p className="text-xs font-mono text-sky-400/80 uppercase tracking-[0.2em] mb-5">
+            <span className="inline-flex items-center rounded-full border border-white/10 px-3.5 py-1 text-[12.5px] text-neutral-400">
               FAQ
-            </p>
-            <h2 className="text-3xl sm:text-4xl font-bold text-white tracking-tight">
+            </span>
+            <h2 className="font-display mt-7 text-[2.25rem] font-medium leading-[1.04] tracking-[-0.04em] text-white sm:text-[3.25rem]">
               Frequently asked questions
             </h2>
           </motion.div>
@@ -79,10 +79,10 @@ export function FAQSection() {
           >
             {faqs.map((group) => (
               <div key={group.category}>
-                <p className="text-xs font-mono text-neutral-600 uppercase tracking-widest mb-4">
+                <p className="mb-4 text-[13px] text-neutral-500">
                   {group.category}
                 </p>
-                <div className="rounded-xl border border-white/6 bg-[#0b0b0d]/50 px-4 sm:px-6">
+                <div className="rounded-[22px] border border-white/8 bg-[#111113] px-5 sm:px-7">
                   {group.questions.map((faq) => (
                     <FAQItem key={faq.q} q={faq.q} a={faq.a} />
                   ))}
@@ -109,7 +109,7 @@ export function FAQSection() {
                 <Link
                   key={c.slug}
                   href={`/compare/${c.slug}`}
-                  className="rounded-full border border-white/10 px-3.5 py-1.5 text-[13px] text-neutral-400 transition-colors hover:border-sky-500/30 hover:text-sky-300"
+                  className="rounded-full border border-white/10 px-3.5 py-1.5 text-[13px] text-neutral-400 transition-colors hover:border-white/25 hover:text-sky-300"
                 >
                   AgentCost vs {c.competitor}
                 </Link>

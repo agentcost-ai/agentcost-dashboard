@@ -10,7 +10,7 @@
   "license":
     "name": "MIT"
     "url": "https://github.com/agentcost-ai/agentcost-sdk/blob/main/LICENSE"
-  "version": "0.1.3"
+  "version": "0.1.0"
   "x-mirror": "https://agentcost.tech/api"
   "x-mcp-server": "https://agentcost.tech/api/mcp"
   "x-versioning-policy": "https://agentcost.tech/docs/api-versioning"
@@ -2549,12 +2549,88 @@
     "servers":
       - "url": "https://api.agentcost.tech"
         "description": "AgentCost API (origin). Sleeps when idle; a cold request can take ~60s."
+  "/v1/otlp/v1/logs":
+    "post":
+      "tags":
+        - "OTLP"
+      "summary": "Receive Logs"
+      "description": "OTLP/HTTP logs from Claude Code or Codex.\n\nEach model call in the export becomes one event and goes through the same\npricing, deduplication, budget and guardrail path as `/v1/events/batch`.\nRecords that are not model calls are ignored. A project over its hard\nbudget cap gets the same 429 it would on the batch endpoint."
+      "operationId": "otlp_receive_logs"
+      "responses":
+        "200":
+          "description": "Successful Response"
+          "content":
+            "application/json":
+              "schema": {}
+          "headers":
+            "RateLimit-Policy":
+              "description": "The quota policy in force, e.g. \"public\";q=120;w=60 - 120 requests per 60 seconds."
+              "schema":
+                "type": "string"
+            "RateLimit":
+              "description": "Remaining quota and seconds until reset, e.g. \"public\";r=119;t=60."
+              "schema":
+                "type": "string"
+            "RateLimit-Limit":
+              "description": "Requests allowed per window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Remaining":
+              "description": "Requests left in the current window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Reset":
+              "description": "Seconds until the window resets."
+              "schema":
+                "type": "integer"
+        "401":
+          "description": "Missing or invalid credentials."
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ApiError"
+        "429":
+          "description": "Rate limit exceeded. Wait for the number of seconds in Retry-After, then retry."
+          "headers":
+            "RateLimit-Policy":
+              "description": "The quota policy in force, e.g. \"public\";q=120;w=60 - 120 requests per 60 seconds."
+              "schema":
+                "type": "string"
+            "RateLimit":
+              "description": "Remaining quota and seconds until reset, e.g. \"public\";r=119;t=60."
+              "schema":
+                "type": "string"
+            "RateLimit-Limit":
+              "description": "Requests allowed per window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Remaining":
+              "description": "Requests left in the current window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Reset":
+              "description": "Seconds until the window resets."
+              "schema":
+                "type": "integer"
+            "Retry-After":
+              "description": "Seconds to wait before retrying. Always present on a 429."
+              "schema":
+                "type": "integer"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ApiError"
+      "security":
+        - "APIKeyHeader": []
+    "servers":
+      - "url": "https://api.agentcost.tech"
+        "description": "AgentCost API (origin). Sleeps when idle; a cold request can take ~60s."
   "/v1/analytics/overview":
     "get":
       "tags":
         - "Analytics"
       "summary": "Get Overview"
-      "description": "Get overview metrics for the project.\n\nReturns total cost, calls, tokens, and averages."
+      "description": "Get overview metrics for the project.\n\nReturns total cost, calls, tokens, and averages, plus the cost of the\nequal-length window just before it so a client can show a change without\nre-deriving it from a truncated per-agent list."
       "operationId": "analytics_get_overview"
       "security":
         - "APIKeyHeader": []
@@ -2584,6 +2660,16 @@
             "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
             "title": "Project Id"
           "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
+        - "name": "x-timezone-offset"
+          "in": "header"
+          "required": false
+          "schema":
+            "anyOf":
+              - "type": "string"
+              - "type": "null"
+            "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
+            "title": "X-Timezone-Offset"
+          "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
       "responses":
         "200":
           "description": "Successful Response"
@@ -2702,6 +2788,16 @@
             "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
             "title": "Project Id"
           "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
+        - "name": "x-timezone-offset"
+          "in": "header"
+          "required": false
+          "schema":
+            "anyOf":
+              - "type": "string"
+              - "type": "null"
+            "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
+            "title": "X-Timezone-Offset"
+          "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
       "responses":
         "200":
           "description": "Successful Response"
@@ -2823,6 +2919,16 @@
             "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
             "title": "Project Id"
           "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
+        - "name": "x-timezone-offset"
+          "in": "header"
+          "required": false
+          "schema":
+            "anyOf":
+              - "type": "string"
+              - "type": "null"
+            "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
+            "title": "X-Timezone-Offset"
+          "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
       "responses":
         "200":
           "description": "Successful Response"
@@ -2941,6 +3047,16 @@
             "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
             "title": "Project Id"
           "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
+        - "name": "x-timezone-offset"
+          "in": "header"
+          "required": false
+          "schema":
+            "anyOf":
+              - "type": "string"
+              - "type": "null"
+            "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
+            "title": "X-Timezone-Offset"
+          "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
       "responses":
         "200":
           "description": "Successful Response"
@@ -3036,6 +3152,7 @@
               - "tool"
               - "model"
               - "agent"
+              - "billing"
             "type": "string"
             "title": "Dimension"
         - "name": "range"
@@ -3082,6 +3199,16 @@
             "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
             "title": "Project Id"
           "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
+        - "name": "x-timezone-offset"
+          "in": "header"
+          "required": false
+          "schema":
+            "anyOf":
+              - "type": "string"
+              - "type": "null"
+            "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
+            "title": "X-Timezone-Offset"
+          "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
       "responses":
         "200":
           "description": "Successful Response"
@@ -3194,6 +3321,16 @@
             "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
             "title": "Project Id"
           "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
+        - "name": "x-timezone-offset"
+          "in": "header"
+          "required": false
+          "schema":
+            "anyOf":
+              - "type": "string"
+              - "type": "null"
+            "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
+            "title": "X-Timezone-Offset"
+          "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
       "responses":
         "200":
           "description": "Successful Response"
@@ -3312,6 +3449,16 @@
             "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
             "title": "Project Id"
           "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
+        - "name": "x-timezone-offset"
+          "in": "header"
+          "required": false
+          "schema":
+            "anyOf":
+              - "type": "string"
+              - "type": "null"
+            "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
+            "title": "X-Timezone-Offset"
+          "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
       "responses":
         "200":
           "description": "Successful Response"
@@ -3446,6 +3593,16 @@
             "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
             "title": "Project Id"
           "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
+        - "name": "x-timezone-offset"
+          "in": "header"
+          "required": false
+          "schema":
+            "anyOf":
+              - "type": "string"
+              - "type": "null"
+            "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
+            "title": "X-Timezone-Offset"
+          "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
       "responses":
         "200":
           "description": "Successful Response"
@@ -3592,6 +3749,16 @@
             "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
             "title": "Project Id"
           "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
+        - "name": "x-timezone-offset"
+          "in": "header"
+          "required": false
+          "schema":
+            "anyOf":
+              - "type": "string"
+              - "type": "null"
+            "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
+            "title": "X-Timezone-Offset"
+          "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
       "responses":
         "200":
           "description": "Successful Response"
@@ -3695,6 +3862,16 @@
             "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
             "title": "Project Id"
           "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
+        - "name": "x-timezone-offset"
+          "in": "header"
+          "required": false
+          "schema":
+            "anyOf":
+              - "type": "string"
+              - "type": "null"
+            "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
+            "title": "X-Timezone-Offset"
+          "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
       "responses":
         "200":
           "description": "Successful Response"
@@ -3821,6 +3998,16 @@
             "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
             "title": "Project Id"
           "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
+        - "name": "x-timezone-offset"
+          "in": "header"
+          "required": false
+          "schema":
+            "anyOf":
+              - "type": "string"
+              - "type": "null"
+            "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
+            "title": "X-Timezone-Offset"
+          "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
       "responses":
         "200":
           "description": "Successful Response"
@@ -3956,6 +4143,16 @@
             "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
             "title": "Project Id"
           "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
+        - "name": "x-timezone-offset"
+          "in": "header"
+          "required": false
+          "schema":
+            "anyOf":
+              - "type": "string"
+              - "type": "null"
+            "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
+            "title": "X-Timezone-Offset"
+          "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
       "responses":
         "200":
           "description": "Successful Response"
@@ -4081,6 +4278,16 @@
             "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
             "title": "Project Id"
           "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
+        - "name": "x-timezone-offset"
+          "in": "header"
+          "required": false
+          "schema":
+            "anyOf":
+              - "type": "string"
+              - "type": "null"
+            "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
+            "title": "X-Timezone-Offset"
+          "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
       "responses":
         "200":
           "description": "Successful Response"
@@ -4206,6 +4413,16 @@
             "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
             "title": "Project Id"
           "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
+        - "name": "x-timezone-offset"
+          "in": "header"
+          "required": false
+          "schema":
+            "anyOf":
+              - "type": "string"
+              - "type": "null"
+            "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
+            "title": "X-Timezone-Offset"
+          "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
       "responses":
         "200":
           "description": "Successful Response"
@@ -4331,6 +4548,16 @@
             "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
             "title": "Project Id"
           "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
+        - "name": "x-timezone-offset"
+          "in": "header"
+          "required": false
+          "schema":
+            "anyOf":
+              - "type": "string"
+              - "type": "null"
+            "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
+            "title": "X-Timezone-Offset"
+          "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
       "responses":
         "200":
           "description": "Successful Response"
@@ -4466,6 +4693,16 @@
             "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
             "title": "Project Id"
           "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
+        - "name": "x-timezone-offset"
+          "in": "header"
+          "required": false
+          "schema":
+            "anyOf":
+              - "type": "string"
+              - "type": "null"
+            "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
+            "title": "X-Timezone-Offset"
+          "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
       "responses":
         "200":
           "description": "Successful Response"
@@ -4599,6 +4836,16 @@
             "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
             "title": "Project Id"
           "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
+        - "name": "x-timezone-offset"
+          "in": "header"
+          "required": false
+          "schema":
+            "anyOf":
+              - "type": "string"
+              - "type": "null"
+            "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
+            "title": "X-Timezone-Offset"
+          "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
       "responses":
         "200":
           "description": "Successful Response"
@@ -4698,6 +4945,16 @@
             "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
             "title": "Project Id"
           "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
+        - "name": "x-timezone-offset"
+          "in": "header"
+          "required": false
+          "schema":
+            "anyOf":
+              - "type": "string"
+              - "type": "null"
+            "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
+            "title": "X-Timezone-Offset"
+          "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
       "responses":
         "200":
           "description": "Successful Response"
@@ -9959,6 +10216,16 @@
             "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
             "title": "Project Id"
           "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
+        - "name": "x-timezone-offset"
+          "in": "header"
+          "required": false
+          "schema":
+            "anyOf":
+              - "type": "string"
+              - "type": "null"
+            "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
+            "title": "X-Timezone-Offset"
+          "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
       "responses":
         "200":
           "description": "Successful Response"
@@ -9969,6 +10236,110 @@
                 "items":
                   "$ref": "#/components/schemas/GuardrailResponse"
                 "title": "Response Guardrails List Guardrails"
+          "headers":
+            "RateLimit-Policy":
+              "description": "The quota policy in force, e.g. \"public\";q=120;w=60 - 120 requests per 60 seconds."
+              "schema":
+                "type": "string"
+            "RateLimit":
+              "description": "Remaining quota and seconds until reset, e.g. \"public\";r=119;t=60."
+              "schema":
+                "type": "string"
+            "RateLimit-Limit":
+              "description": "Requests allowed per window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Remaining":
+              "description": "Requests left in the current window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Reset":
+              "description": "Seconds until the window resets."
+              "schema":
+                "type": "integer"
+        "401":
+          "description": "Missing or invalid credentials."
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ApiError"
+        "422":
+          "description": "Request validation failed."
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ApiError"
+        "429":
+          "description": "Rate limit exceeded. Wait for the number of seconds in Retry-After, then retry."
+          "headers":
+            "RateLimit-Policy":
+              "description": "The quota policy in force, e.g. \"public\";q=120;w=60 - 120 requests per 60 seconds."
+              "schema":
+                "type": "string"
+            "RateLimit":
+              "description": "Remaining quota and seconds until reset, e.g. \"public\";r=119;t=60."
+              "schema":
+                "type": "string"
+            "RateLimit-Limit":
+              "description": "Requests allowed per window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Remaining":
+              "description": "Requests left in the current window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Reset":
+              "description": "Seconds until the window resets."
+              "schema":
+                "type": "integer"
+            "Retry-After":
+              "description": "Seconds to wait before retrying. Always present on a 429."
+              "schema":
+                "type": "integer"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ApiError"
+    "servers":
+      - "url": "https://api.agentcost.tech"
+        "description": "AgentCost API (origin). Sleeps when idle; a cold request can take ~60s."
+  "/v1/guardrails/policy":
+    "get":
+      "tags":
+        - "Guardrails"
+      "summary": "Enforcement Policy"
+      "description": "The project's enabled guardrails, tool tags and budget position.\n\nFor something that sits where AgentCost does not -- in front of the call --\nand so can refuse it: a coding agent's pre-tool hook, a gateway, a control\nplane. Meant to be fetched occasionally and held; the decision itself must\nnot wait on this request. Read-only, like ``budget-state``."
+      "operationId": "guardrails_enforcement_policy"
+      "security":
+        - "APIKeyHeader": []
+      "parameters":
+        - "name": "project_id"
+          "in": "query"
+          "required": false
+          "schema":
+            "anyOf":
+              - "type": "string"
+              - "type": "null"
+            "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
+            "title": "Project Id"
+          "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
+        - "name": "x-timezone-offset"
+          "in": "header"
+          "required": false
+          "schema":
+            "anyOf":
+              - "type": "string"
+              - "type": "null"
+            "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
+            "title": "X-Timezone-Offset"
+          "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
+      "responses":
+        "200":
+          "description": "Successful Response"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/EnforcementPolicy"
           "headers":
             "RateLimit-Policy":
               "description": "The quota policy in force, e.g. \"public\";q=120;w=60 - 120 requests per 60 seconds."
@@ -10071,6 +10442,16 @@
             "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
             "title": "Project Id"
           "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
+        - "name": "x-timezone-offset"
+          "in": "header"
+          "required": false
+          "schema":
+            "anyOf":
+              - "type": "string"
+              - "type": "null"
+            "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
+            "title": "X-Timezone-Offset"
+          "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
       "responses":
         "200":
           "description": "Successful Response"
@@ -10161,6 +10542,16 @@
           "schema":
             "type": "string"
             "title": "Project Id"
+        - "name": "x-timezone-offset"
+          "in": "header"
+          "required": false
+          "schema":
+            "anyOf":
+              - "type": "string"
+              - "type": "null"
+            "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
+            "title": "X-Timezone-Offset"
+          "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
       "requestBody":
         "required": true
         "content":
@@ -10263,6 +10654,16 @@
           "schema":
             "type": "string"
             "title": "Agent Name"
+        - "name": "x-timezone-offset"
+          "in": "header"
+          "required": false
+          "schema":
+            "anyOf":
+              - "type": "string"
+              - "type": "null"
+            "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
+            "title": "X-Timezone-Offset"
+          "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
       "responses":
         "204":
           "description": "Successful Response"
@@ -10349,6 +10750,16 @@
           "schema":
             "type": "string"
             "title": "Project Id"
+        - "name": "x-timezone-offset"
+          "in": "header"
+          "required": false
+          "schema":
+            "anyOf":
+              - "type": "string"
+              - "type": "null"
+            "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
+            "title": "X-Timezone-Offset"
+          "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
       "requestBody":
         "required": true
         "content":
@@ -10451,6 +10862,16 @@
           "schema":
             "type": "string"
             "title": "Tool Name"
+        - "name": "x-timezone-offset"
+          "in": "header"
+          "required": false
+          "schema":
+            "anyOf":
+              - "type": "string"
+              - "type": "null"
+            "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
+            "title": "X-Timezone-Offset"
+          "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
       "responses":
         "204":
           "description": "Successful Response"
@@ -10533,6 +10954,244 @@
           "application/json":
             "schema":
               "$ref": "#/components/schemas/DocsFeedbackCreate"
+        "required": true
+      "responses":
+        "204":
+          "description": "Successful Response"
+          "headers":
+            "RateLimit-Policy":
+              "description": "The quota policy in force, e.g. \"public\";q=120;w=60 - 120 requests per 60 seconds."
+              "schema":
+                "type": "string"
+            "RateLimit":
+              "description": "Remaining quota and seconds until reset, e.g. \"public\";r=119;t=60."
+              "schema":
+                "type": "string"
+            "RateLimit-Limit":
+              "description": "Requests allowed per window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Remaining":
+              "description": "Requests left in the current window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Reset":
+              "description": "Seconds until the window resets."
+              "schema":
+                "type": "integer"
+        "422":
+          "description": "Request validation failed."
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ApiError"
+        "429":
+          "description": "Rate limit exceeded. Wait for the number of seconds in Retry-After, then retry."
+          "headers":
+            "RateLimit-Policy":
+              "description": "The quota policy in force, e.g. \"public\";q=120;w=60 - 120 requests per 60 seconds."
+              "schema":
+                "type": "string"
+            "RateLimit":
+              "description": "Remaining quota and seconds until reset, e.g. \"public\";r=119;t=60."
+              "schema":
+                "type": "string"
+            "RateLimit-Limit":
+              "description": "Requests allowed per window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Remaining":
+              "description": "Requests left in the current window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Reset":
+              "description": "Seconds until the window resets."
+              "schema":
+                "type": "integer"
+            "Retry-After":
+              "description": "Seconds to wait before retrying. Always present on a 429."
+              "schema":
+                "type": "integer"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ApiError"
+    "servers":
+      - "url": "https://api.agentcost.tech"
+        "description": "AgentCost API (origin). Sleeps when idle; a cold request can take ~60s."
+  "/v1/watch":
+    "post":
+      "tags":
+        - "Price alerts"
+      "summary": "Request Price Watch"
+      "description": "Ask for alerts on up to 20 models. A confirmation email is sent first."
+      "operationId": "price_alerts_request_price_watch"
+      "requestBody":
+        "content":
+          "application/json":
+            "schema":
+              "$ref": "#/components/schemas/PriceWatchRequest"
+        "required": true
+      "responses":
+        "202":
+          "description": "Successful Response"
+          "content":
+            "application/json":
+              "schema": {}
+          "headers":
+            "RateLimit-Policy":
+              "description": "The quota policy in force, e.g. \"public\";q=120;w=60 - 120 requests per 60 seconds."
+              "schema":
+                "type": "string"
+            "RateLimit":
+              "description": "Remaining quota and seconds until reset, e.g. \"public\";r=119;t=60."
+              "schema":
+                "type": "string"
+            "RateLimit-Limit":
+              "description": "Requests allowed per window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Remaining":
+              "description": "Requests left in the current window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Reset":
+              "description": "Seconds until the window resets."
+              "schema":
+                "type": "integer"
+        "422":
+          "description": "Request validation failed."
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ApiError"
+        "429":
+          "description": "Rate limit exceeded. Wait for the number of seconds in Retry-After, then retry."
+          "headers":
+            "RateLimit-Policy":
+              "description": "The quota policy in force, e.g. \"public\";q=120;w=60 - 120 requests per 60 seconds."
+              "schema":
+                "type": "string"
+            "RateLimit":
+              "description": "Remaining quota and seconds until reset, e.g. \"public\";r=119;t=60."
+              "schema":
+                "type": "string"
+            "RateLimit-Limit":
+              "description": "Requests allowed per window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Remaining":
+              "description": "Requests left in the current window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Reset":
+              "description": "Seconds until the window resets."
+              "schema":
+                "type": "integer"
+            "Retry-After":
+              "description": "Seconds to wait before retrying. Always present on a 429."
+              "schema":
+                "type": "integer"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ApiError"
+    "servers":
+      - "url": "https://api.agentcost.tech"
+        "description": "AgentCost API (origin). Sleeps when idle; a cold request can take ~60s."
+  "/v1/watch/confirm":
+    "post":
+      "tags":
+        - "Price alerts"
+      "summary": "Confirm Price Watch"
+      "description": "Confirm a request with the one-time token from the confirmation email."
+      "operationId": "price_alerts_confirm_price_watch"
+      "requestBody":
+        "content":
+          "application/json":
+            "schema":
+              "$ref": "#/components/schemas/PriceWatchToken"
+        "required": true
+      "responses":
+        "200":
+          "description": "Successful Response"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/PriceWatchConfirmed"
+          "headers":
+            "RateLimit-Policy":
+              "description": "The quota policy in force, e.g. \"public\";q=120;w=60 - 120 requests per 60 seconds."
+              "schema":
+                "type": "string"
+            "RateLimit":
+              "description": "Remaining quota and seconds until reset, e.g. \"public\";r=119;t=60."
+              "schema":
+                "type": "string"
+            "RateLimit-Limit":
+              "description": "Requests allowed per window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Remaining":
+              "description": "Requests left in the current window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Reset":
+              "description": "Seconds until the window resets."
+              "schema":
+                "type": "integer"
+        "422":
+          "description": "Request validation failed."
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ApiError"
+        "429":
+          "description": "Rate limit exceeded. Wait for the number of seconds in Retry-After, then retry."
+          "headers":
+            "RateLimit-Policy":
+              "description": "The quota policy in force, e.g. \"public\";q=120;w=60 - 120 requests per 60 seconds."
+              "schema":
+                "type": "string"
+            "RateLimit":
+              "description": "Remaining quota and seconds until reset, e.g. \"public\";r=119;t=60."
+              "schema":
+                "type": "string"
+            "RateLimit-Limit":
+              "description": "Requests allowed per window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Remaining":
+              "description": "Requests left in the current window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Reset":
+              "description": "Seconds until the window resets."
+              "schema":
+                "type": "integer"
+            "Retry-After":
+              "description": "Seconds to wait before retrying. Always present on a 429."
+              "schema":
+                "type": "integer"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ApiError"
+    "servers":
+      - "url": "https://api.agentcost.tech"
+        "description": "AgentCost API (origin). Sleeps when idle; a cold request can take ~60s."
+  "/v1/watch/unsubscribe":
+    "post":
+      "tags":
+        - "Price alerts"
+      "summary": "Unsubscribe Price Watch"
+      "description": "Idempotent: an unknown or already-used token is not an error."
+      "operationId": "price_alerts_unsubscribe_price_watch"
+      "requestBody":
+        "content":
+          "application/json":
+            "schema":
+              "$ref": "#/components/schemas/PriceWatchToken"
         "required": true
       "responses":
         "204":
@@ -14934,6 +15593,10 @@
         "total_cost":
           "type": "number"
           "title": "Total Cost"
+        "subscription_cost":
+          "type": "number"
+          "title": "Subscription Cost"
+          "default": 0
         "total_calls":
           "type": "integer"
           "title": "Total Calls"
@@ -14969,6 +15632,24 @@
           "type": "string"
           "format": "date-time"
           "title": "Period End"
+        "distinct_agents":
+          "type": "integer"
+          "title": "Distinct Agents"
+          "default": 0
+        "distinct_models":
+          "type": "integer"
+          "title": "Distinct Models"
+          "default": 0
+        "previous_total_cost":
+          "anyOf":
+            - "type": "number"
+            - "type": "null"
+          "title": "Previous Total Cost"
+        "previous_subscription_cost":
+          "anyOf":
+            - "type": "number"
+            - "type": "null"
+          "title": "Previous Subscription Cost"
       "type": "object"
       "required":
         - "total_cost"
@@ -15268,6 +15949,11 @@
         "key":
           "type": "string"
           "title": "Key"
+        "name":
+          "anyOf":
+            - "type": "string"
+            - "type": "null"
+          "title": "Name"
         "total_calls":
           "type": "integer"
           "title": "Total Calls"
@@ -15374,6 +16060,31 @@
         - "token"
       "title": "EmailVerificationRequest"
       "description": "Email verification request"
+    "EnforcementPolicy":
+      "properties":
+        "guardrails":
+          "items":
+            "$ref": "#/components/schemas/GuardrailResponse"
+          "type": "array"
+          "title": "Guardrails"
+        "tool_tags":
+          "additionalProperties":
+            "type": "string"
+          "type": "object"
+          "title": "Tool Tags"
+        "budget":
+          "$ref": "#/components/schemas/ProjectBudgetState"
+        "as_of":
+          "type": "string"
+          "title": "As Of"
+      "type": "object"
+      "required":
+        - "guardrails"
+        - "tool_tags"
+        - "budget"
+        - "as_of"
+      "title": "EnforcementPolicy"
+      "description": "Everything an enforcement point needs to decide locally, in one read."
     "ErrorBreakdownRow":
       "properties":
         "model":
@@ -15413,6 +16124,12 @@
           "type": "array"
           "maxItems": 1000
           "title": "Outcomes"
+        "sessions":
+          "items":
+            "$ref": "#/components/schemas/SessionNameCreate"
+          "type": "array"
+          "maxItems": 1000
+          "title": "Sessions"
       "type": "object"
       "required":
         - "project_id"
@@ -15445,6 +16162,10 @@
         "outcomes_recorded":
           "type": "integer"
           "title": "Outcomes Recorded"
+          "default": 0
+        "sessions_named":
+          "type": "integer"
+          "title": "Sessions Named"
           "default": 0
         "rejected":
           "items":
@@ -17065,6 +17786,52 @@
         - "current_version"
       "title": "PolicyConsentStatus"
       "description": "Status of a user's policy consent"
+    "PriceWatchConfirmed":
+      "properties":
+        "email":
+          "type": "string"
+          "title": "Email"
+        "models":
+          "items":
+            "type": "string"
+          "type": "array"
+          "title": "Models"
+      "type": "object"
+      "required":
+        - "email"
+        - "models"
+      "title": "PriceWatchConfirmed"
+    "PriceWatchRequest":
+      "properties":
+        "email":
+          "type": "string"
+          "format": "email"
+          "title": "Email"
+        "models":
+          "items":
+            "type": "string"
+          "type": "array"
+          "maxItems": 20
+          "minItems": 1
+          "title": "Models"
+      "type": "object"
+      "required":
+        - "email"
+        - "models"
+      "title": "PriceWatchRequest"
+      "description": "Ask to be emailed when these models change price or get a retirement date."
+    "PriceWatchToken":
+      "properties":
+        "token":
+          "type": "string"
+          "maxLength": 64
+          "minLength": 20
+          "pattern": "^[A-Za-z0-9_\\-]+$"
+          "title": "Token"
+      "type": "object"
+      "required":
+        - "token"
+      "title": "PriceWatchToken"
     "PricingCatalogResponse":
       "properties":
         "pricing":
@@ -17795,6 +18562,24 @@
         - "total"
       "title": "SessionListResponse"
       "description": "List of active sessions"
+    "SessionNameCreate":
+      "properties":
+        "session_id":
+          "type": "string"
+          "maxLength": 255
+          "minLength": 1
+          "title": "Session Id"
+        "name":
+          "type": "string"
+          "maxLength": 255
+          "minLength": 1
+          "title": "Name"
+      "type": "object"
+      "required":
+        - "session_id"
+        - "name"
+      "title": "SessionNameCreate"
+      "description": "What a session is called. Sent only by clients configured to share it."
     "TimeSeriesPoint":
       "properties":
         "timestamp":
@@ -17810,6 +18595,10 @@
         "cost":
           "type": "number"
           "title": "Cost"
+        "subscription_cost":
+          "type": "number"
+          "title": "Subscription Cost"
+          "default": 0
         "avg_latency_ms":
           "type": "number"
           "title": "Avg Latency Ms"
@@ -18100,16 +18889,6 @@
           "type": "string"
           "title": "Auth Provider"
           "default": "email"
-        "user_number":
-          "anyOf":
-            - "type": "integer"
-            - "type": "null"
-          "title": "User Number"
-        "milestone_badge":
-          "anyOf":
-            - "type": "string"
-            - "type": "null"
-          "title": "Milestone Badge"
       "type": "object"
       "required":
         - "id"
@@ -18326,6 +19105,8 @@
 "tags":
   - "name": "Docs"
     "description": "Anonymous \"Was this page helpful?\" votes from the public documentation. No credentials; the vote carries a page path and a yes/no, nothing else."
+  - "name": "Price alerts"
+    "description": "Public email alerts for model price changes and retirements. No credentials; double opt-in, and a subscription is removed by the link in every email."
   - "name": "Guardrails"
     "description": "Declared agent policy — permitted tools and read-only flags — and the compliance view judging observed tool usage against it. A separate concept from success rate: success measures whether a call raised; compliance measures whether an agent stayed inside its declared boundary. Reads take the project API key; definitions require a member session with EDIT_PROJECT."
   - "name": "Pricing"
@@ -18338,6 +19119,8 @@
     "description": "Account registration, sign-in, OAuth exchange, email verification, password reset and session management. Issues the bearer tokens the rest of the API uses."
   - "name": "Events"
     "description": "LLM call ingestion. Batched writes from the SDK, plus read-back of stored events. Authenticated with a project API key ('Authorization: Bearer sk_...')."
+  - "name": "OTLP"
+    "description": "OpenTelemetry receiver for coding agents. Accepts the OTLP/HTTP JSON log export Claude Code and Codex already have and stores each model call in it as an event. Authenticated with a project API key."
   - "name": "Analytics"
     "description": "Aggregated spend: overview totals, per-agent and per-dimension breakdowns, time series, cache savings, workflow and trace analysis."
   - "name": "Optimizations"

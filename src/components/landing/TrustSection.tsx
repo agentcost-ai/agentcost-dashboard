@@ -1,12 +1,14 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
-import { PrivacyPlayer } from "./PrivacyPlayer";
+import { ArrowUpRight } from "lucide-react";
+import { SectionHead } from "./SectionHead";
 
 /* ─────────────────────────────────────────────
-   Privacy — copy on the left, the event itself
-   on the right (PrivacyPlayer.tsx). Every claim
-   mirrors /docs/privacy, which links to the SDK
-   source that builds each field.
+   Privacy. The proof is the product's own Events
+   log (public/landing/events-log.webp): what a
+   call cost and how, with no prompt or response
+   in it. Every claim mirrors
+   /docs/privacy, which links to the SDK source
+   that builds each field.
    ───────────────────────────────────────────── */
 
 const PROOF: Array<[string, string]> = [
@@ -20,55 +22,73 @@ const PROOF: Array<[string, string]> = [
   ],
   [
     "Self-host for zero exposure",
-    "The same MIT-licensed stack runs on your infrastructure with Docker. Nothing leaves your environment: no telemetry, no phone-home.",
+    "The same MIT-licensed stack runs on your infrastructure with Docker. No telemetry, no phone-home.",
   ],
 ];
 
 export function TrustSection() {
   return (
-    <section id="privacy" className="relative py-24 sm:py-32">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="grid items-center gap-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:gap-20">
-          <div>
-            <p className="text-xs font-medium uppercase tracking-[0.18em] text-sky-400">
-              Privacy
-            </p>
-            <h2 className="mt-4 text-3xl font-semibold leading-[1.15] tracking-tight text-white sm:text-[2.6rem]">
-              Built to know what your agents cost.
-              <br />
-              <span className="text-neutral-500">Never what they said.</span>
-            </h2>
-            <p className="mt-5 text-[17px] leading-7 text-neutral-300">
-              The SDK is a metadata-only tracker. An event is token counts,
-              timings and cost. Open any field on the right to see exactly where
-              it comes from, and press <span className="text-white">+</span> for
-              everything that never leaves your process.
-            </p>
+    <section id="privacy" className="relative py-28 sm:py-36">
+      <div className="mx-auto w-full max-w-7xl px-5 sm:px-6 lg:px-8">
+        <SectionHead
+          label="Privacy"
+          title="Built to know what your agents cost."
+          muted="Never what they said."
+          sub="The SDK is a metadata-only tracker. Below is the event log as you'd see it: what each call cost, and how. Look for the prompt or the response. Neither is there."
+        />
 
-            <dl className="mt-10 divide-y divide-white/8 border-y border-white/8">
-              {PROOF.map(([title, body]) => (
-                <div key={title} className="grid gap-1.5 py-5 sm:grid-cols-[12rem_1fr] sm:gap-8">
-                  <dt className="text-[15px] font-medium text-white">{title}</dt>
-                  <dd className="text-[15px] leading-6 text-neutral-400">{body}</dd>
-                </div>
-              ))}
-            </dl>
+        <div className="mt-16 grid grid-cols-1 gap-4 lg:mt-20 lg:grid-cols-12">
+          <figure className="flex min-w-0 flex-col overflow-hidden rounded-[28px] border border-white/8 bg-[#111113] lg:col-span-7">
+            <figcaption className="flex items-center justify-between gap-4 p-7 sm:p-9">
+              <span>
+                <span className="block text-[15px] font-medium text-white">One call, as stored</span>
+                <span className="mt-1 block text-[14px] text-neutral-500">
+                  Agent, model, tokens, cost, latency, status.
+                </span>
+              </span>
+              <span className="inline-flex shrink-0 items-center gap-2 rounded-full border border-white/10 px-3 py-1 text-[12px] text-neutral-300">
+                <span className="size-1.5 rounded-full bg-brand" aria-hidden />
+                Events page
+              </span>
+            </figcaption>
+            <div className="mt-auto min-w-0 px-7 sm:px-9">
+              <div className="h-[320px] overflow-hidden rounded-t-2xl border-x border-t border-white/10 bg-[#0a0a0b] sm:h-[420px]">
+                <img
+                  src="/landing/events-log.webp"
+                  width={1500}
+                  height={1551}
+                  alt="The demo project's Events log: agent, model, tokens in and out, cost, latency and status for each call. No prompt or response column."
+                  loading="lazy"
+                  decoding="async"
+                  className="block h-auto w-full"
+                />
+              </div>
+            </div>
+          </figure>
 
-            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-[15px]">
+          <div className="flex min-w-0 flex-col gap-4 lg:col-span-5">
+            {PROOF.map(([title, body]) => (
+              <div key={title} className="flex-1 rounded-[22px] border border-white/8 bg-[#111113] px-7 py-6">
+                <p className="text-[15px] font-medium text-white">{title}</p>
+                <p className="mt-1.5 text-[14px] leading-6 text-neutral-500">{body}</p>
+              </div>
+            ))}
+            <div className="flex flex-wrap gap-3 pt-2">
               <Link
                 href="/docs/privacy"
-                className="inline-flex items-center gap-1.5 font-medium text-white transition-colors hover:text-neutral-300"
+                className="inline-flex items-center rounded-full bg-white px-6 py-3 text-[14px] font-medium text-ink transition-colors hover:bg-neutral-200"
               >
                 Read the data contract
-                <ArrowRight size={15} aria-hidden />
               </Link>
-              <Link href="/privacy" className="text-neutral-400 transition-colors hover:text-white">
+              <Link
+                href="/privacy"
+                className="group inline-flex items-center gap-1.5 rounded-full border border-white/12 px-6 py-3 text-[14px] font-medium text-neutral-200 transition-colors hover:border-white/25 hover:text-white"
+              >
                 Privacy policy
+                <ArrowUpRight className="size-3.5" aria-hidden />
               </Link>
             </div>
           </div>
-
-          <PrivacyPlayer />
         </div>
       </div>
     </section>

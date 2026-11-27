@@ -15,7 +15,6 @@ import {
   CheckCircle,
   AlertTriangle,
   Trash2,
-  Award,
 } from "lucide-react";
 import { formatRelativeTime } from "@/lib/utils";
 
@@ -196,14 +195,6 @@ export default function AccountPage() {
               Your personal information
             </p>
           </div>
-          {profile?.milestone_badge && (
-            <span className="ml-auto">
-              <Badge variant="default">
-                <Award size={12} className="mr-1" />
-                {profile.milestone_badge.replace(/_/g, " ")}
-              </Badge>
-            </span>
-          )}
         </div>
 
         <form onSubmit={handleUpdateProfile} className="space-y-4">
@@ -252,12 +243,6 @@ export default function AccountPage() {
                 {profile?.auth_provider === "google" ? "Google" : "Email"}
               </span>
             </span>
-            {profile?.user_number && (
-              <span>
-                User #{" "}
-                <span className="text-neutral-300">{profile.user_number}</span>
-              </span>
-            )}
           </div>
 
           <div className="flex justify-end">

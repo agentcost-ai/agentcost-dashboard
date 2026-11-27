@@ -21,10 +21,9 @@ const providers = [
 
 export function TrustedBySection() {
   return (
-    <section className="relative py-20 overflow-hidden border-y border-white/4">
+    <section id="providers" className="relative py-20 overflow-hidden border-y border-white/4">
       {/* Subtle background accent */}
-      <div className="absolute inset-0 bg-linear-to-b from-transparent via-sky-500/1 to-transparent pointer-events-none" />
-
+      
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mb-10">
         <motion.div
           initial={{ opacity: 0, y: 10 }}
@@ -33,9 +32,9 @@ export function TrustedBySection() {
           transition={{ duration: 0.6 }}
           className="text-center"
         >
-          <p className="text-sm font-medium text-neutral-500 uppercase tracking-widest">
+          <p className="text-[15px] text-neutral-500">
             Tracks every major provider,{" "}
-            <span className="text-neutral-400">3,500+ models</span> supported
+            <span className="text-white">3,500+ models</span> supported
           </p>
         </motion.div>
       </div>
@@ -50,7 +49,7 @@ export function TrustedBySection() {
           {[...providers, ...providers].map((name, i) => (
             <div
               key={`${name}-${i}`}
-              className="shrink-0 mx-3 px-5 py-2.5 rounded-lg border border-white/5 bg-white/1.5 text-neutral-500 text-sm font-medium whitespace-nowrap hover:border-white/12 hover:text-neutral-300 transition-all duration-300 hover:bg-white/3"
+              className="shrink-0 mx-2 px-5 py-2.5 rounded-full border border-white/8 bg-white/[0.02] text-neutral-400 text-sm font-medium whitespace-nowrap hover:border-white/12 hover:text-neutral-300 transition-all duration-300 hover:bg-white/3"
             >
               {name}
             </div>
