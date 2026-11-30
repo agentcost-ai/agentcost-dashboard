@@ -62,6 +62,67 @@ const DEFAULT_CONFIG: SavedConfig = {
   refreshInterval: 30,
 };
 
+/**
+ * Where a project key lives, and how to replace it in each place. Shown open
+ * right after a rotation, collapsed otherwise. One `agentcost connect` per
+ * machine updates every coding agent connected there: the CLI keeps a single
+ * key per machine, and it wins over AGENTCOST_API_KEY.
+ */
+function KeyUpdateSteps({ apiKey, justRotated }: { apiKey: string; justRotated: boolean }) {
+  const key = apiKey || "<new key>";
+  const connect = `agentcost connect claude-code --api-key ${key}`;
+  const steps: { title: string; body: string; code?: string }[] = [
+    {
+      title: "Claude Code, Codex, Antigravity",
+      body: "On each machine, run this once. It updates the key for every agent connected there, then sends anything that was waiting.",
+      code: connect,
+    },
+    {
+      title: "Python and TypeScript SDK",
+      body: "Replace AGENTCOST_API_KEY (or the api_key you pass to init) in your environment or secret store, then restart or redeploy.",
+      code: `AGENTCOST_API_KEY=${key}`,
+    },
+    {
+      title: "MCP clients",
+      body: "Update the Authorization header in each client that connects to the AgentCost MCP server.",
+      code: `Authorization: Bearer ${key}`,
+    },
+  ];
+  return (
+    <details open={justRotated} className="group border-t border-white/6 px-5 py-4">
+      <summary className="cursor-pointer list-none text-[13.5px] font-medium text-white">
+        {justRotated ? "Update the new key everywhere the old one was used" : "Where this key is used, and how to replace it"}
+        <ChevronRight size={14} className="ml-1 inline-block text-neutral-500 transition-transform group-open:rotate-90" />
+      </summary>
+      {justRotated && (
+        <p className="mt-2 text-[13px] text-neutral-400">
+          Until each place below has the new key, its usage is refused. The coding-agent CLI keeps what it
+          could not send and sends it after you reconnect, so nothing is lost there.
+        </p>
+      )}
+      <ol className="mt-4 space-y-4">
+        {steps.map((step, i) => (
+          <li key={step.title} className="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-2">
+            <span className="text-[12.5px] tabular-nums text-neutral-500">{i + 1}.</span>
+            <div className="min-w-0">
+              <p className="text-[13.5px] text-neutral-200">{step.title}</p>
+              <p className="mt-0.5 text-[12.5px] leading-5 text-neutral-500">{step.body}</p>
+              {step.code && (
+                <div className="mt-2 flex items-center gap-1 rounded-lg border border-white/10 bg-black/30 pl-3 pr-1">
+                  <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap py-2 font-mono text-[12px] text-neutral-200">
+                    {step.code}
+                  </code>
+                  {apiKey && <CopyButton text={step.code} label={`Copy: ${step.title}`} />}
+                </div>
+              )}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </details>
+  );
+}
+
 function CopyButton({ text, label }: { text: string; label: string }) {
   const [copied, setCopied] = useState(false);
   const handleCopy = async () => {
@@ -93,6 +154,10 @@ export default function SettingsPage() {
   const [showApiKey, setShowApiKey] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isRotatingKey, setIsRotatingKey] = useState(false);
+  // Two-step rotate: the old key stops working the moment the new one exists.
+  const [confirmRotate, setConfirmRotate] = useState(false);
+  // The key just issued, so the page can say where to put it.
+  const [rotatedKey, setRotatedKey] = useState<string | null>(null);
   const [showSnippetKey, setShowSnippetKey] = useState(false);
   const [saveMessage, setSaveMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [hasChanges, setHasChanges] = useState(false);
@@ -276,12 +341,14 @@ export default function SettingsPage() {
         storeProjectApiKey(project.id, result.api_key, user?.id);
       }
       setConfig((prev) => ({ ...prev, apiKey: result.api_key ?? "", projectId: project.id }));
-      flash("success", "API key rotated. Save the new key now.");
+      setRotatedKey(result.api_key ?? null);
+      flash("success", "New key issued. The old one has stopped working: update it everywhere below.");
     } catch (error) {
       console.error("Failed to rotate API key:", error);
       flash("error", "Failed to rotate the API key. Admin access is required.");
     }
     setIsRotatingKey(false);
+    setConfirmRotate(false);
   };
 
   const saveProjectDetails = async () => {
@@ -512,13 +579,26 @@ export default function SettingsPage() {
           </SettingRow>
             <SettingRow
               label="Rotate key"
-              description="Generates a new key and invalidates the old one. Update every SDK that uses it."
+              description="Issues a new key. The old one stops working immediately, in every app and on every machine that uses it."
             >
-              <button type="button" onClick={rotateApiKey} disabled={isRotatingKey} className={buttonSecondary}>
-                <RefreshCw size={13} className={isRotatingKey ? "animate-spin" : ""} />
-                Rotate API key
-              </button>
+              {confirmRotate ? (
+                <span className="flex items-center gap-2">
+                  <button type="button" onClick={() => setConfirmRotate(false)} className={buttonSecondary}>
+                    Cancel
+                  </button>
+                  <button type="button" onClick={rotateApiKey} disabled={isRotatingKey} className={buttonPrimary}>
+                    <RefreshCw size={13} className={isRotatingKey ? "animate-spin" : ""} />
+                    Stop the old key and rotate
+                  </button>
+                </span>
+              ) : (
+                <button type="button" onClick={() => setConfirmRotate(true)} className={buttonSecondary}>
+                  <RefreshCw size={13} />
+                  Rotate API key
+                </button>
+              )}
             </SettingRow>
+            <KeyUpdateSteps apiKey={rotatedKey ?? config.apiKey} justRotated={!!rotatedKey} />
           </>
         )}
       </SectionCard>

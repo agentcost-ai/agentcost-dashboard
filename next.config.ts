@@ -1,6 +1,12 @@
+import path from "node:path";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Pin the workspace root to this app. Left to infer it, Turbopack resolved
+  // CSS imports from the parent folder (F:\AgentCost holds the backend, SDK
+  // and admin repos side by side) and failed with "Can't resolve
+  // 'tailwindcss'", leaving every page unstyled in dev.
+  turbopack: { root: path.resolve(__dirname) },
   async rewrites() {
     return [
       // The OpenAPI spec is published at both paths agent tooling looks for.

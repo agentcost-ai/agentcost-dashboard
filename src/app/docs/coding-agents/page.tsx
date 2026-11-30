@@ -102,6 +102,22 @@ export default function CodingAgentsDocsPage() {
         </p>
       </Section>
 
+      <Section id="rotate-key" title="After you rotate the API key">
+        <p>
+          Rotating the key in Settings stops the old one at once, so every machine
+          still holding it has its usage refused until it is updated. On each
+          machine, run connect again with the new key. One run updates every agent
+          connected there, and anything that could not be sent goes with it.
+        </p>
+        <CodeBlock code={"agentcost connect claude-code --api-key sk_..."} />
+        <p>
+          The key saved by connect is the one used, even if{" "}
+          <code>AGENTCOST_API_KEY</code> is set in your shell for the Python SDK.{" "}
+          <code>agentcost status</code> shows which key a machine is using, and says
+          when that variable holds a different one.
+        </p>
+      </Section>
+
       <Section id="what-you-get" title="What you get">
         <p>
           A session is a run. Open one to see every call in it, or group spend by

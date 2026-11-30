@@ -129,6 +129,11 @@ export default async function AgentCostCalculatorPage() {
     { name: "AI Agent Cost Calculator", path: PATH },
   ]);
 
+  // Cheapest model per scenario column, marked in the table.
+  const cheapestPerScenario = SCENARIOS.map((_, i) =>
+    tableRows.length ? Math.min(...tableRows.map((r) => r.perRun[i])) : null,
+  );
+
   return (
     <main className="min-h-screen bg-[#0a0a0b] text-neutral-100">
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(pageLd)} />
@@ -136,81 +141,90 @@ export default async function AgentCostCalculatorPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(crumbs)} />
       <Navbar />
 
-      <div className="mx-auto max-w-6xl px-4 pt-32 pb-20 sm:px-6 lg:px-8">
-        <p className="mb-4 font-mono text-xs uppercase tracking-[0.2em] text-sky-400/80">
-          Free tool · live pricing
-        </p>
-        <h1 className="max-w-3xl text-4xl font-bold leading-[1.1] tracking-tight text-white sm:text-5xl">
-          AI agent cost calculator
-        </h1>
-        <p className="mt-6 max-w-3xl text-base leading-relaxed text-neutral-400 sm:text-lg">
-          {cheapest != null && priciest != null ? (
-            <>
-              A 10-step AI agent costs between{" "}
-              <strong className="font-semibold text-white">{formatUsd(cheapest)}</strong> and{" "}
-              <strong className="font-semibold text-white">{formatUsd(priciest)}</strong> per run on
-              today&apos;s major models. The model is only half of it: agents re-send their whole context
-              on every step, so cost grows faster than the step count. Set your own workload below.
-            </>
-          ) : (
-            <>
-              Estimate what your agent costs per run, per day and per month. Agents re-send their whole
-              context on every step, so cost grows faster than the step count.
-            </>
-          )}
-        </p>
-        {pricingDate && (
-          <p className="mt-3 text-[13px] text-neutral-600">
-            Rates for {pickerModels.length} models, synced {pricingDate}.
-          </p>
-        )}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-[560px] bg-[radial-gradient(ellipse_45%_60%_at_50%_0%,rgba(56,189,248,0.10),transparent_70%)]"
+      />
 
-        <section className="mt-10" aria-label="Calculator">
-          <AgentCostCalculator
-            models={allPickable}
-            compareModels={featured}
-            defaultModel={defaultModel}
-          />
+      <div className="relative mx-auto max-w-6xl px-5 pt-32 pb-24 sm:px-6 lg:px-8 lg:pt-40">
+        <header className="text-center">
+          <span className="inline-flex items-center gap-2 rounded-full border border-white/10 px-3.5 py-1 text-[12.5px] text-neutral-400">
+            <span className="size-1.5 rounded-full bg-brand" aria-hidden />
+            Free tool · live pricing
+          </span>
+          <h1 className="font-display mx-auto mt-7 max-w-[16ch] text-[2.75rem] font-medium leading-[1] tracking-[-0.045em] text-white sm:text-[4rem] lg:text-[4.75rem]">
+            AI agent cost calculator
+          </h1>
+          <p className="mx-auto mt-6 max-w-[52ch] text-[16px] leading-7 text-neutral-400 sm:text-[18px]">
+            {cheapest != null && priciest != null ? (
+              <>
+                A 10-step AI agent costs between{" "}
+                <strong className="font-medium text-white">{formatUsd(cheapest)}</strong> and{" "}
+                <strong className="font-medium text-white">{formatUsd(priciest)}</strong> per run on
+                today&apos;s major models. The model is only half of it: agents re-send their whole context
+                on every step, so cost grows faster than the step count. Set your own workload below.
+              </>
+            ) : (
+              <>
+                Estimate what your agent costs per run, per day and per month. Agents re-send their whole
+                context on every step, so cost grows faster than the step count.
+              </>
+            )}
+          </p>
+          {pricingDate && (
+            <p className="mt-4 text-[13px] text-neutral-600">
+              Rates for {pickerModels.length} models, synced {pricingDate}.
+            </p>
+          )}
+        </header>
+
+        <section className="mt-14" aria-label="Calculator">
+          <AgentCostCalculator models={allPickable} compareModels={featured} defaultModel={defaultModel} />
         </section>
 
         {tableRows.length > 0 && (
-          <section className="mt-20">
-            <h2 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
-              What an AI agent costs per run, by model
-            </h2>
-            <p className="mt-3 max-w-3xl text-[15px] leading-relaxed text-neutral-400">
-              Three typical agents on current models, without prompt caching. Monthly figures assume{" "}
-              {RUNS_PER_DAY.toLocaleString("en-US")} runs a day for {MONTH_DAYS} days.
-            </p>
-            <div className="mt-6 overflow-x-auto rounded-2xl border border-white/10">
+          <section className="mt-28">
+            <div className="max-w-3xl">
+              <h2 className="font-display text-[2rem] font-medium leading-[1.05] tracking-[-0.035em] text-white sm:text-[2.6rem]">
+                What an AI agent costs per run, by model
+              </h2>
+              <p className="mt-4 text-[15px] leading-relaxed text-neutral-400">
+                Three typical agents on current models, without prompt caching. Monthly figures assume{" "}
+                {RUNS_PER_DAY.toLocaleString("en-US")} runs a day for {MONTH_DAYS} days.
+              </p>
+            </div>
+            <div className="mt-8 overflow-x-auto rounded-[28px] border border-white/8 bg-[#111113]">
               <table className="w-full min-w-180 text-left text-[14px]">
-                <thead className="bg-white/3 text-neutral-400">
-                  <tr>
-                    <th className="px-4 py-3 font-medium">Model</th>
+                <thead className="text-[12.5px] text-neutral-500">
+                  <tr className="border-b border-white/8">
+                    <th className="px-6 py-4 font-normal">Model</th>
                     {SCENARIOS.map((s) => (
-                      <th key={s.id} className="px-4 py-3 font-medium">
-                        {s.name}
-                        <span className="block text-[12px] font-normal text-neutral-600">
-                          {s.workload.steps} steps
-                        </span>
+                      <th key={s.id} className="px-4 py-4 text-right font-normal">
+                        <span className="text-neutral-300">{s.name}</span>
+                        <span className="block text-[11.5px] text-neutral-600">{s.workload.steps} steps</span>
                       </th>
                     ))}
-                    <th className="px-4 py-3 font-medium">Research agent / month</th>
+                    <th className="px-6 py-4 text-right font-normal">
+                      <span className="text-neutral-300">Research agent / month</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {tableRows.map((row) => (
-                    <tr key={row.model.model_name} className="border-t border-white/6">
-                      <td className="px-4 py-3">
-                        <span className="font-mono text-[13px] text-neutral-100">{row.model.model_name}</span>
+                    <tr key={row.model.model_name} className="border-t border-white/6 transition-colors first:border-t-0 hover:bg-white/[0.02]">
+                      <td className="px-6 py-3.5">
+                        <span className="font-mono text-[13px] text-white">{row.model.model_name}</span>
                         <span className="block text-[12px] text-neutral-600">{row.model.provider}</span>
                       </td>
                       {row.perRun.map((cost, i) => (
-                        <td key={SCENARIOS[i].id} className="px-4 py-3 tabular-nums text-neutral-300">
+                        <td
+                          key={SCENARIOS[i].id}
+                          className={`px-4 py-3.5 text-right tabular-nums ${cost === cheapestPerScenario[i] ? "text-brand" : "text-neutral-300"}`}
+                        >
                           {formatUsd(cost)}
                         </td>
                       ))}
-                      <td className="px-4 py-3 tabular-nums text-neutral-100">
+                      <td className="px-6 py-3.5 text-right font-medium tabular-nums text-white">
                         {formatUsd(monthlyCost(row.perRun[1], RUNS_PER_DAY))}
                       </td>
                     </tr>
@@ -218,12 +232,12 @@ export default async function AgentCostCalculatorPage() {
                 </tbody>
               </table>
             </div>
-            <ul className="mt-4 space-y-1 text-[13px] text-neutral-500">
+            <ul className="mt-5 grid gap-3 text-[13px] leading-relaxed text-neutral-500 md:grid-cols-3">
               {SCENARIOS.map((s) => {
                 const t = runTokens(s.workload);
                 return (
-                  <li key={s.id}>
-                    <span className="text-neutral-400">{s.name}:</span> {s.description}{" "}
+                  <li key={s.id} className="rounded-2xl border border-white/8 px-4 py-3">
+                    <span className="block text-neutral-200">{s.name}:</span> {s.description}{" "}
                     {formatTokens(t.input)} input and {formatTokens(t.output)} output tokens per run.
                   </li>
                 );
@@ -232,93 +246,106 @@ export default async function AgentCostCalculatorPage() {
           </section>
         )}
 
-        <section className="mt-20 grid gap-12 lg:grid-cols-2">
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-white">How AI agent cost is calculated</h2>
-            <div className="mt-5 space-y-4 text-[15px] leading-relaxed text-neutral-300">
+        <section className="mt-28 grid gap-4 lg:grid-cols-2">
+          <div className="rounded-[28px] border border-white/8 bg-[#111113] p-7 sm:p-10">
+            <h2 className="font-display text-[1.75rem] font-medium leading-[1.08] tracking-[-0.035em] text-white sm:text-[2.1rem]">
+              How AI agent cost is calculated
+            </h2>
+            <div className="mt-6 space-y-4 text-[15px] leading-relaxed text-neutral-400">
               <p>
                 An LLM bills per token: input tokens at one rate, output tokens at a higher one. A chatbot
                 makes one call per question, so its cost is easy to predict. An agent makes many calls per
                 task, and each call carries everything that came before it.
               </p>
-              <pre className="overflow-x-auto rounded-xl border border-white/10 bg-[#0b0b0d] p-4 font-mono text-[13px] leading-6 text-neutral-200">
+              <pre className="overflow-x-auto rounded-2xl border border-white/10 bg-black/40 p-4 font-mono text-[13px] leading-6 text-neutral-200">
 {`input  = steps × base + growth × steps × (steps − 1) / 2
 output = steps × output_per_step
 cost   = input × input_rate + output × output_rate`}
               </pre>
               <p>
                 The second term is the one that surprises people. Double the steps and the re-sent context
-                roughly quadruples. In the 30-step coding agent above, {codingGrowthShare}% of the input
-                tokens are context the model has already seen.
+                roughly quadruples. In the 30-step coding agent above,{" "}
+                <span className="text-white">{codingGrowthShare}%</span> of the input tokens are context the
+                model has already seen.
               </p>
             </div>
           </div>
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-white">What drives the bill, and how to cut it</h2>
-            <ul className="mt-5 space-y-4 text-[15px] leading-relaxed text-neutral-300">
-              <li>
-                <strong className="text-white">Step count.</strong> Fewer, better-planned steps beat a
+          <div className="rounded-[28px] border border-white/8 bg-[#111113] p-7 sm:p-10">
+            <h2 className="font-display text-[1.75rem] font-medium leading-[1.08] tracking-[-0.035em] text-white sm:text-[2.1rem]">
+              What drives the bill, and how to cut it
+            </h2>
+            <ul className="mt-6 divide-y divide-white/8 text-[15px] leading-relaxed text-neutral-400">
+              <li className="pb-4">
+                <strong className="font-medium text-white">Step count.</strong> Fewer, better-planned steps beat a
                 cheaper model that wanders. Cap iterations and stop loops early.
               </li>
-              <li>
-                <strong className="text-white">Tool result size.</strong> A search that returns 5,000
+              <li className="py-4">
+                <strong className="font-medium text-white">Tool result size.</strong> A search that returns 5,000
                 tokens is paid for on every later step. Trim, summarise or drop old results.
               </li>
-              <li>
-                <strong className="text-white">Prompt caching.</strong> Put the system prompt and tool
+              <li className="py-4">
+                <strong className="font-medium text-white">Prompt caching.</strong> Put the system prompt and tool
                 schemas first and keep them stable, so the provider can serve them from cache.
               </li>
-              <li>
-                <strong className="text-white">Model per step.</strong> Routing and extraction rarely need
+              <li className="py-4">
+                <strong className="font-medium text-white">Model per step.</strong> Routing and extraction rarely need
                 a flagship model. Use a small one for those steps and keep the large one for reasoning.
               </li>
-              <li>
-                <strong className="text-white">Retries.</strong> A failed call still bills. Retries and
+              <li className="pt-4">
+                <strong className="font-medium text-white">Retries.</strong> A failed call still bills. Retries and
                 silent loops are the most common cause of an unexplained spike.
               </li>
             </ul>
           </div>
         </section>
 
-        <section className="mt-20 max-w-3xl">
-          <h2 className="text-2xl font-bold tracking-tight text-white">Questions</h2>
-          <div className="mt-6 space-y-7">
+        <section className="mt-28 grid gap-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
+          <h2 className="font-display text-[2rem] font-medium leading-[1.05] tracking-[-0.035em] text-white sm:text-[2.6rem]">
+            Questions
+          </h2>
+          <div className="divide-y divide-white/8 border-y border-white/8">
             {faqs.map((f) => (
-              <div key={f.q}>
-                <h3 className="text-[16px] font-medium text-white">{f.q}</h3>
+              <div key={f.q} className="py-6">
+                <h3 className="text-[17px] font-medium text-white">{f.q}</h3>
                 <p className="mt-2 text-[15px] leading-relaxed text-neutral-400">{f.a}</p>
               </div>
             ))}
           </div>
         </section>
 
-        <section className="mt-20 rounded-2xl border border-white/10 bg-[#0b0b0d] p-6 sm:p-8">
-          <h2 className="text-xl font-semibold text-white sm:text-2xl">
-            Stop estimating. See what each agent actually spent.
-          </h2>
-          <p className="mt-2 max-w-2xl text-[15px] text-neutral-400">
-            AgentCost records every LLM call with its real token counts and cost, and attributes it to the
-            agent and step that made it. Python or TypeScript, free and open source.
-          </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link
-              href="/auth/register"
-              className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-medium text-[#0a0a0b] hover:bg-neutral-200"
-            >
-              Start free <ArrowRight className="size-3.5" aria-hidden />
-            </Link>
-            <Link
-              href="/docs/models"
-              className="inline-flex items-center gap-2 rounded-full border border-white/15 px-5 py-2.5 text-sm text-neutral-200 hover:border-white/30"
-            >
-              Browse all model prices
-            </Link>
-            <Link
-              href="/docs/coding-agents"
-              className="inline-flex items-center gap-2 rounded-full border border-white/15 px-5 py-2.5 text-sm text-neutral-200 hover:border-white/30"
-            >
-              Track Claude Code &amp; Codex costs
-            </Link>
+        <section className="relative mt-28 overflow-hidden rounded-[32px] border border-white/8 bg-[#111113] p-8 sm:p-12">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -left-40 -top-40 size-[30rem] rounded-full bg-brand/15 blur-[120px]"
+          />
+          <div className="relative">
+            <h2 className="font-display max-w-[20ch] text-[2rem] font-medium leading-[1.02] tracking-[-0.04em] text-white sm:text-[3rem]">
+              Stop estimating. See what each agent actually spent.
+            </h2>
+            <p className="mt-4 max-w-2xl text-[16px] leading-7 text-neutral-400">
+              AgentCost records every LLM call with its real token counts and cost, and attributes it to the
+              agent and step that made it. Python or TypeScript, free and open source.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link
+                href="/auth/register"
+                className="inline-flex items-center gap-2 rounded-full bg-brand px-6 py-3 text-[14px] font-medium text-ink transition-colors hover:bg-[#7dd3fc]"
+              >
+                Start free <ArrowRight className="size-3.5" aria-hidden />
+              </Link>
+              <Link
+                href="/docs/models"
+                className="inline-flex items-center gap-2 rounded-full border border-white/12 px-6 py-3 text-[14px] font-medium text-neutral-200 transition-colors hover:border-white/25 hover:text-white"
+              >
+                Browse all model prices
+              </Link>
+              <Link
+                href="/docs/coding-agents"
+                className="inline-flex items-center gap-2 rounded-full border border-white/12 px-6 py-3 text-[14px] font-medium text-neutral-200 transition-colors hover:border-white/25 hover:text-white"
+              >
+                Track Claude Code &amp; Codex costs
+              </Link>
+            </div>
           </div>
         </section>
       </div>
