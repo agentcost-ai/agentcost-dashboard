@@ -225,6 +225,38 @@ await agentcost.metadata({ customer_id: "c_42" }, () => client.chat.completions.
         </p>
       </Section>
 
+      <Section id="runtime-limits" title="Runtime limits">
+        <p>
+          From 0.2.0 the project&apos;s guardrails and budget are applied before each call,
+          from a policy the SDK holds in memory and refreshes every minute. A rule set to
+          stop a call makes it reject with <code>LimitReached</code> before anything is
+          sent; a rule set to switch model sends it to the fallback model instead; record
+          only and warn let it run.
+        </p>
+        <CodeBlock
+          language="typescript"
+          code={`import { LimitReached } from "@agentcost/sdk";
+
+try {
+  await client.chat.completions.create({ model: "gpt-4o", messages });
+} catch (err) {
+  if (err instanceof LimitReached) {
+    // err.rule: paused | model | budget | run_cost | tool | read_only | tool_calls
+  }
+}`}
+        />
+        <p>
+          Applies to OpenAI, Anthropic and Google Gen AI clients, and to{" "}
+          <code>tool()</code>. The Vercel AI SDK middleware and{" "}
+          <code>agentcostCallbacks()</code> for LangChain.js can stop a call but not switch
+          it; a switch there becomes a warning, and LangChain logs the refusal once before
+          rethrowing it. Cost per run and the budget are judged from prices that come with
+          the limits: what the run has recorded, plus an estimate for the next call (its
+          output at <code>max_tokens</code>, or 500). Turn it off with{" "}
+          <code>init({"{"} limits: false {"}"})</code>.
+        </p>
+      </Section>
+
       <Section id="limitations" title="Not tracked">
         <ul>
           <li>OpenAI images, audio, moderation, realtime and the Assistants API.</li>

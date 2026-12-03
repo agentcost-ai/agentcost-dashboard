@@ -204,6 +204,17 @@ export default function CodingAgentsDocsPage() {
           to a tool call, and applies a changed guardrail from the next turn. When
           it cannot decide, it allows the call.
         </p>
+        <p>
+          What a breach does follows the guardrail&apos;s mode, as it does in the SDKs.{" "}
+          <strong>Stop the call</strong> refuses it. <strong>Switch to a cheaper model</strong>{" "}
+          also refuses it, because a coding agent&apos;s model cannot be changed from
+          outside. <strong>Warn</strong> lets it run and shows the reason in Claude
+          Code. <strong>Record only</strong> lets it run. A paused agent, and a spent
+          hard-capped budget on metered usage, are always refused. Guardrails for{" "}
+          <code>claude-code</code> and <code>codex</code> that existed before modes keep
+          stopping calls. Each decision is sent with the next sync, so the Guardrails
+          page shows what was stopped on every machine.
+        </p>
       </Section>
 
       <Section id="opentelemetry" title="A whole organisation, with nothing installed">

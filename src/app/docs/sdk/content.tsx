@@ -431,6 +431,44 @@ with track_costs.metadata(conversation_id="conv_456", step="routing"):
             />
           </Section>
 
+          <Section id="runtime-limits" title="Runtime limits">
+            <p>
+              From SDK 0.4.0 the project&apos;s guardrails and budget are applied in your
+              process, before each call is sent. The SDK holds the policy in memory and
+              refreshes it every minute, so a decision never waits on the network. What
+              happens to a call that breaks a rule is the rule&apos;s mode, set on the{" "}
+              <Link href="/guardrails">Guardrails page</Link>:
+            </p>
+            <ul>
+              <li><strong>Record only</strong> (the default): the call runs and the decision is recorded.</li>
+              <li><strong>Warn</strong>: the call runs, and a warning is logged once per agent and rule.</li>
+              <li><strong>Stop the call</strong>: <code>agentcost.LimitReached</code> is raised before anything is sent.</li>
+              <li><strong>Switch model</strong>: the call is sent to the rule&apos;s fallback model instead.</li>
+            </ul>
+            <p>
+              Checked before a call: a paused agent (always stopped), the allowed models,
+              the budget hard cap, and the cost per run. Checked in{" "}
+              <code>track_costs.tool(...)</code>, before the tool runs: allowed tools,
+              read-only and tool calls per run.
+            </p>
+            <CodeBlock
+              code={`from agentcost import LimitReached
+
+try:
+    reply = client.chat.completions.create(model="gpt-4o", messages=messages)
+except LimitReached as e:
+    # e.rule: paused | model | budget | run_cost | tool | read_only | tool_calls
+    # Not retryable: the same call is refused until the rule changes.
+    reply = fallback_answer(e.detail)`}
+            />
+            <p>
+              Turn it off with <code>track_costs.init(..., limits=False)</code>. It is off in
+              local mode. Without a current policy (never fetched, or older than a day) calls
+              are allowed, unless the project is set to fail closed. LangChain calls can be
+              stopped but not switched; a switch there becomes a warning.
+            </p>
+          </Section>
+
           <Section id="local-mode" title="Local Mode">
             <p>Test without running a backend:</p>
             <CodeBlock

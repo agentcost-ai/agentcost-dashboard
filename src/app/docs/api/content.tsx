@@ -1486,6 +1486,14 @@ OTEL_RESOURCE_ATTRIBUTES="agentcost.billing=subscription"`}
               SDK&apos;s gate (<code>agentcost connect --enforce</code>) is built
               on it.
             </p>
+            <p>
+              The response carries an <code>ETag</code>. Send it back in{" "}
+              <code>If-None-Match</code> and an unchanged policy answers{" "}
+              <code>304 Not Modified</code> with no body. Spend changes the ETag
+              in steps of 5% of the budget, and at once when it is exhausted.{" "}
+              <code>prices</code> holds USD per 1,000 tokens for the models the
+              project used in the last 30 days and the models its rules name.
+            </p>
             <CodeBlock
               language="json"
               code={`{
@@ -1648,6 +1656,34 @@ OTEL_RESOURCE_ATTRIBUTES="agentcost.billing=subscription"`}
   "limit": null,
   "observed": null,
   "observed_at": "2026-09-02T18:44:03Z"
+}`}
+            />
+          </Callout>
+
+          <Callout title="Webhook: limit.action">
+            <p>
+              When an SDK or the coding-agent gate stops a call, or switches it to a
+              cheaper model, owners and admins get an in-app notification and the
+              project webhook receives <code>limit.action</code>, signed the same way.
+              One alert per agent, rule and action per hour, with the batch&apos;s
+              count and the estimated spend avoided. Rules that only record or warn
+              raise <code>guardrail.breach</code> instead.
+            </p>
+            <CodeBlock
+              language="json"
+              code={`{
+  "project_id": "6f0e2a44-9c1b-4d2f-8a3e-1b2c3d4e5f60",
+  "agent_name": "research-agent",
+  "rule": "model",
+  "action": "blocked",
+  "count": 4,
+  "cost_avoided_usd": 1.82,
+  "detail": "o3 is not among the models this agent may use",
+  "model": "o3",
+  "fallback_model": null,
+  "tool_name": null,
+  "observed_at": "2026-12-03T10:12:40Z",
+  "manage_url": "https://agentcost.tech/guardrails"
 }`}
             />
           </Callout>
@@ -1938,6 +1974,18 @@ X-RateLimit-Reset: 45`}
               Returns whether the endpoint accepted it and the status code.
             </p>
           </Endpoint>
+
+          <div className="docs-panel">
+            <h4 className="text-white">Slack</h4>
+            <p>
+              Set the URL to a Slack incoming webhook (<code>https://hooks.slack.com/…</code>)
+              and each event arrives as a Slack message instead of JSON. Stops,
+              switches and breaches carry buttons (Edit limits, Pause, Enforce,
+              Raise the budget) that open AgentCost at that agent. Nothing
+              changes until a signed-in member confirms there, so a forwarded
+              message or a link preview cannot pause an agent.
+            </p>
+          </div>
 
           <div className="docs-panel">
             <h4 className="text-white">Verifying a delivery</h4>

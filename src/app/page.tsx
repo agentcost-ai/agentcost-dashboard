@@ -3,6 +3,7 @@ import { Navbar } from "@/components/landing/Navbar";
 import { HeroSection } from "@/components/landing/HeroSection";
 import { TrustedBySection } from "@/components/landing/TrustedBySection";
 import { EvidenceLedgerSection } from "@/components/landing/EvidenceLedgerSection";
+import { LimitsSection } from "@/components/landing/LimitsSection";
 import { FeaturesSection } from "@/components/landing/FeaturesSection";
 import { TrySection, type TeamSnapshot } from "@/components/landing/TrySection";
 import { IntegrationSection } from "@/components/landing/IntegrationSection";
@@ -164,6 +165,7 @@ export default async function LandingPage() {
       <TrustedBySection />
       <EvidenceLedgerSection />
       <FeaturesSection />
+      <LimitsSection />
       <WeekOneSection findings={weekOneFindings()} />
       <IntegrationSection />
       <TrustSection />

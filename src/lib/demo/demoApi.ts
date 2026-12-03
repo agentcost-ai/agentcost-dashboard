@@ -34,6 +34,7 @@ import {
   demoOutcomeStats,
   demoGuardrails,
   demoGuardrailCompliance,
+  demoLimitDecisions,
 } from "./demoData";
 import { demoAgentSummaries, demoAgentDetail } from "./demoAgents";
 
@@ -120,6 +121,14 @@ export async function resolveDemoRequest<T>(
     path === "/v1/optimizations/recommendations/generate"
   ) {
     return demoOptimizationSuggestions() as T;
+  }
+
+  // The guardrail editor checks a rule against history as it is edited: a
+  // read, answered here from the agent's demo compliance.
+  if (method === "POST" && /^\/v1\/projects\/[^/]+\/guardrails\/preview$/.test(path)) {
+    const proposed = JSON.parse(String(options.body || "{}")) as { agent_name?: string };
+    const agent = demoGuardrailCompliance("7d").agents.find((a) => a.agent_name === proposed.agent_name);
+    return (agent ?? null) as T;
   }
 
   // ── Everything else mutating → conversion prompt ──
@@ -238,6 +247,12 @@ export async function resolveDemoRequest<T>(
   }
   if (path === "/v1/guardrails/compliance") {
     return demoGuardrailCompliance(param(endpoint, "range") ?? "7d") as T;
+  }
+  if (path === "/v1/guardrails/settings") {
+    return { fail_mode: "open", paused_agents: [] } as T;
+  }
+  if (path === "/v1/guardrails/decisions") {
+    return demoLimitDecisions(param(endpoint, "range") ?? "7d") as T;
   }
 
   if (path === "/v1/events/count") {

@@ -10308,7 +10308,7 @@
       "tags":
         - "Guardrails"
       "summary": "Enforcement Policy"
-      "description": "The project's enabled guardrails, tool tags and budget position.\n\nFor something that sits where AgentCost does not -- in front of the call --\nand so can refuse it: a coding agent's pre-tool hook, a gateway, a control\nplane. Meant to be fetched occasionally and held; the decision itself must\nnot wait on this request. Read-only, like ``budget-state``."
+      "description": "The project's enabled guardrails, tool tags and budget position.\n\nFor something that sits where AgentCost does not -- in front of the call --\nand so can refuse it: an SDK, a coding agent's pre-tool hook, a gateway.\nMeant to be fetched occasionally and held; the decision itself must not\nwait on this request. Read-only, like ``budget-state``.\n\nCarries an ETag. A client that sends it back in ``If-None-Match`` gets\n``304 Not Modified`` with no body while nothing it acts on has changed."
       "operationId": "guardrails_enforcement_policy"
       "security":
         - "APIKeyHeader": []
@@ -10340,6 +10340,760 @@
             "application/json":
               "schema":
                 "$ref": "#/components/schemas/EnforcementPolicy"
+          "headers":
+            "RateLimit-Policy":
+              "description": "The quota policy in force, e.g. \"public\";q=120;w=60 - 120 requests per 60 seconds."
+              "schema":
+                "type": "string"
+            "RateLimit":
+              "description": "Remaining quota and seconds until reset, e.g. \"public\";r=119;t=60."
+              "schema":
+                "type": "string"
+            "RateLimit-Limit":
+              "description": "Requests allowed per window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Remaining":
+              "description": "Requests left in the current window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Reset":
+              "description": "Seconds until the window resets."
+              "schema":
+                "type": "integer"
+        "304":
+          "description": "Unchanged since the version in If-None-Match"
+        "401":
+          "description": "Missing or invalid credentials."
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ApiError"
+        "422":
+          "description": "Request validation failed."
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ApiError"
+        "429":
+          "description": "Rate limit exceeded. Wait for the number of seconds in Retry-After, then retry."
+          "headers":
+            "RateLimit-Policy":
+              "description": "The quota policy in force, e.g. \"public\";q=120;w=60 - 120 requests per 60 seconds."
+              "schema":
+                "type": "string"
+            "RateLimit":
+              "description": "Remaining quota and seconds until reset, e.g. \"public\";r=119;t=60."
+              "schema":
+                "type": "string"
+            "RateLimit-Limit":
+              "description": "Requests allowed per window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Remaining":
+              "description": "Requests left in the current window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Reset":
+              "description": "Seconds until the window resets."
+              "schema":
+                "type": "integer"
+            "Retry-After":
+              "description": "Seconds to wait before retrying. Always present on a 429."
+              "schema":
+                "type": "integer"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ApiError"
+    "servers":
+      - "url": "https://api.agentcost.tech"
+        "description": "AgentCost API (origin). Sleeps when idle; a cold request can take ~60s."
+  "/v1/guardrails/decisions":
+    "get":
+      "tags":
+        - "Guardrails"
+      "summary": "Limit Decisions"
+      "description": "What the runtime limits did: calls the SDK refused, switched to a\ncheaper model, warned about or only observed, and the spend the refused\nand switched calls avoided (estimated before they ran)."
+      "operationId": "guardrails_limit_decisions"
+      "security":
+        - "APIKeyHeader": []
+      "parameters":
+        - "name": "range"
+          "in": "query"
+          "required": false
+          "schema":
+            "enum":
+              - "1h"
+              - "24h"
+              - "7d"
+              - "30d"
+              - "90d"
+            "type": "string"
+            "description": "Time range: 1h, 24h, 7d, 30d, 90d"
+            "default": "7d"
+            "title": "Range"
+          "description": "Time range: 1h, 24h, 7d, 30d, 90d"
+        - "name": "project_id"
+          "in": "query"
+          "required": false
+          "schema":
+            "anyOf":
+              - "type": "string"
+              - "type": "null"
+            "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
+            "title": "Project Id"
+          "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
+        - "name": "x-timezone-offset"
+          "in": "header"
+          "required": false
+          "schema":
+            "anyOf":
+              - "type": "string"
+              - "type": "null"
+            "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
+            "title": "X-Timezone-Offset"
+          "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
+      "responses":
+        "200":
+          "description": "Successful Response"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/LimitDecisionSummary"
+          "headers":
+            "RateLimit-Policy":
+              "description": "The quota policy in force, e.g. \"public\";q=120;w=60 - 120 requests per 60 seconds."
+              "schema":
+                "type": "string"
+            "RateLimit":
+              "description": "Remaining quota and seconds until reset, e.g. \"public\";r=119;t=60."
+              "schema":
+                "type": "string"
+            "RateLimit-Limit":
+              "description": "Requests allowed per window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Remaining":
+              "description": "Requests left in the current window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Reset":
+              "description": "Seconds until the window resets."
+              "schema":
+                "type": "integer"
+        "401":
+          "description": "Missing or invalid credentials."
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ApiError"
+        "422":
+          "description": "Request validation failed."
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ApiError"
+        "429":
+          "description": "Rate limit exceeded. Wait for the number of seconds in Retry-After, then retry."
+          "headers":
+            "RateLimit-Policy":
+              "description": "The quota policy in force, e.g. \"public\";q=120;w=60 - 120 requests per 60 seconds."
+              "schema":
+                "type": "string"
+            "RateLimit":
+              "description": "Remaining quota and seconds until reset, e.g. \"public\";r=119;t=60."
+              "schema":
+                "type": "string"
+            "RateLimit-Limit":
+              "description": "Requests allowed per window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Remaining":
+              "description": "Requests left in the current window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Reset":
+              "description": "Seconds until the window resets."
+              "schema":
+                "type": "integer"
+            "Retry-After":
+              "description": "Seconds to wait before retrying. Always present on a 429."
+              "schema":
+                "type": "integer"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ApiError"
+    "servers":
+      - "url": "https://api.agentcost.tech"
+        "description": "AgentCost API (origin). Sleeps when idle; a cold request can take ~60s."
+  "/v1/guardrails/tools":
+    "post":
+      "tags":
+        - "Guardrails"
+      "summary": "Report Tools"
+      "description": "Record the tools an agent offers the model, before any of them runs.\n\nSent by the SDK from the names in a request's ``tools`` parameter, at most\nonce per agent and tool set. Names only, never schemas or descriptions.\nLets a guardrail permit or refuse a tool that has never been called."
+      "operationId": "guardrails_report_tools"
+      "security":
+        - "APIKeyHeader": []
+      "parameters":
+        - "name": "project_id"
+          "in": "query"
+          "required": false
+          "schema":
+            "anyOf":
+              - "type": "string"
+              - "type": "null"
+            "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
+            "title": "Project Id"
+          "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
+        - "name": "x-timezone-offset"
+          "in": "header"
+          "required": false
+          "schema":
+            "anyOf":
+              - "type": "string"
+              - "type": "null"
+            "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
+            "title": "X-Timezone-Offset"
+          "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
+      "requestBody":
+        "required": true
+        "content":
+          "application/json":
+            "schema":
+              "$ref": "#/components/schemas/ToolInventoryReport"
+      "responses":
+        "200":
+          "description": "Successful Response"
+          "content":
+            "application/json":
+              "schema": {}
+          "headers":
+            "RateLimit-Policy":
+              "description": "The quota policy in force, e.g. \"public\";q=120;w=60 - 120 requests per 60 seconds."
+              "schema":
+                "type": "string"
+            "RateLimit":
+              "description": "Remaining quota and seconds until reset, e.g. \"public\";r=119;t=60."
+              "schema":
+                "type": "string"
+            "RateLimit-Limit":
+              "description": "Requests allowed per window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Remaining":
+              "description": "Requests left in the current window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Reset":
+              "description": "Seconds until the window resets."
+              "schema":
+                "type": "integer"
+        "401":
+          "description": "Missing or invalid credentials."
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ApiError"
+        "422":
+          "description": "Request validation failed."
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ApiError"
+        "429":
+          "description": "Rate limit exceeded. Wait for the number of seconds in Retry-After, then retry."
+          "headers":
+            "RateLimit-Policy":
+              "description": "The quota policy in force, e.g. \"public\";q=120;w=60 - 120 requests per 60 seconds."
+              "schema":
+                "type": "string"
+            "RateLimit":
+              "description": "Remaining quota and seconds until reset, e.g. \"public\";r=119;t=60."
+              "schema":
+                "type": "string"
+            "RateLimit-Limit":
+              "description": "Requests allowed per window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Remaining":
+              "description": "Requests left in the current window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Reset":
+              "description": "Seconds until the window resets."
+              "schema":
+                "type": "integer"
+            "Retry-After":
+              "description": "Seconds to wait before retrying. Always present on a 429."
+              "schema":
+                "type": "integer"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ApiError"
+    "servers":
+      - "url": "https://api.agentcost.tech"
+        "description": "AgentCost API (origin). Sleeps when idle; a cold request can take ~60s."
+  "/v1/guardrails/settings":
+    "get":
+      "tags":
+        - "Guardrails"
+      "summary": "Limits Settings"
+      "description": "Project-wide runtime-limit settings: what an SDK does without a current\npolicy (fail open or closed), and the paused agents."
+      "operationId": "guardrails_limits_settings"
+      "security":
+        - "APIKeyHeader": []
+      "parameters":
+        - "name": "project_id"
+          "in": "query"
+          "required": false
+          "schema":
+            "anyOf":
+              - "type": "string"
+              - "type": "null"
+            "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
+            "title": "Project Id"
+          "description": "Project ID. Required for JWT-authenticated requests; ignored for SDK API-key requests (the project is derived from the key)."
+        - "name": "x-timezone-offset"
+          "in": "header"
+          "required": false
+          "schema":
+            "anyOf":
+              - "type": "string"
+              - "type": "null"
+            "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
+            "title": "X-Timezone-Offset"
+          "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
+      "responses":
+        "200":
+          "description": "Successful Response"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/LimitsSettings"
+          "headers":
+            "RateLimit-Policy":
+              "description": "The quota policy in force, e.g. \"public\";q=120;w=60 - 120 requests per 60 seconds."
+              "schema":
+                "type": "string"
+            "RateLimit":
+              "description": "Remaining quota and seconds until reset, e.g. \"public\";r=119;t=60."
+              "schema":
+                "type": "string"
+            "RateLimit-Limit":
+              "description": "Requests allowed per window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Remaining":
+              "description": "Requests left in the current window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Reset":
+              "description": "Seconds until the window resets."
+              "schema":
+                "type": "integer"
+        "401":
+          "description": "Missing or invalid credentials."
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ApiError"
+        "422":
+          "description": "Request validation failed."
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ApiError"
+        "429":
+          "description": "Rate limit exceeded. Wait for the number of seconds in Retry-After, then retry."
+          "headers":
+            "RateLimit-Policy":
+              "description": "The quota policy in force, e.g. \"public\";q=120;w=60 - 120 requests per 60 seconds."
+              "schema":
+                "type": "string"
+            "RateLimit":
+              "description": "Remaining quota and seconds until reset, e.g. \"public\";r=119;t=60."
+              "schema":
+                "type": "string"
+            "RateLimit-Limit":
+              "description": "Requests allowed per window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Remaining":
+              "description": "Requests left in the current window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Reset":
+              "description": "Seconds until the window resets."
+              "schema":
+                "type": "integer"
+            "Retry-After":
+              "description": "Seconds to wait before retrying. Always present on a 429."
+              "schema":
+                "type": "integer"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ApiError"
+    "servers":
+      - "url": "https://api.agentcost.tech"
+        "description": "AgentCost API (origin). Sleeps when idle; a cold request can take ~60s."
+  "/v1/projects/{project_id}/guardrails/settings":
+    "put":
+      "tags":
+        - "Guardrails"
+      "summary": "Update Limits Settings"
+      "description": "Set whether an SDK without a current policy allows calls (open) or\nrefuses them (closed). Paused agents are changed with the pause endpoints."
+      "operationId": "guardrails_update_limits_settings"
+      "security":
+        - "HTTPBearer": []
+      "parameters":
+        - "name": "project_id"
+          "in": "path"
+          "required": true
+          "schema":
+            "type": "string"
+            "title": "Project Id"
+        - "name": "x-timezone-offset"
+          "in": "header"
+          "required": false
+          "schema":
+            "anyOf":
+              - "type": "string"
+              - "type": "null"
+            "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
+            "title": "X-Timezone-Offset"
+          "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
+      "requestBody":
+        "required": true
+        "content":
+          "application/json":
+            "schema":
+              "$ref": "#/components/schemas/LimitsSettings"
+      "responses":
+        "200":
+          "description": "Successful Response"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/LimitsSettings"
+          "headers":
+            "RateLimit-Policy":
+              "description": "The quota policy in force, e.g. \"public\";q=120;w=60 - 120 requests per 60 seconds."
+              "schema":
+                "type": "string"
+            "RateLimit":
+              "description": "Remaining quota and seconds until reset, e.g. \"public\";r=119;t=60."
+              "schema":
+                "type": "string"
+            "RateLimit-Limit":
+              "description": "Requests allowed per window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Remaining":
+              "description": "Requests left in the current window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Reset":
+              "description": "Seconds until the window resets."
+              "schema":
+                "type": "integer"
+        "401":
+          "description": "Missing or invalid credentials."
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ApiError"
+        "422":
+          "description": "Request validation failed."
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ApiError"
+        "429":
+          "description": "Rate limit exceeded. Wait for the number of seconds in Retry-After, then retry."
+          "headers":
+            "RateLimit-Policy":
+              "description": "The quota policy in force, e.g. \"public\";q=120;w=60 - 120 requests per 60 seconds."
+              "schema":
+                "type": "string"
+            "RateLimit":
+              "description": "Remaining quota and seconds until reset, e.g. \"public\";r=119;t=60."
+              "schema":
+                "type": "string"
+            "RateLimit-Limit":
+              "description": "Requests allowed per window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Remaining":
+              "description": "Requests left in the current window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Reset":
+              "description": "Seconds until the window resets."
+              "schema":
+                "type": "integer"
+            "Retry-After":
+              "description": "Seconds to wait before retrying. Always present on a 429."
+              "schema":
+                "type": "integer"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ApiError"
+    "servers":
+      - "url": "https://api.agentcost.tech"
+        "description": "AgentCost API (origin). Sleeps when idle; a cold request can take ~60s."
+  "/v1/projects/{project_id}/guardrails/paused/{agent_name}":
+    "put":
+      "tags":
+        - "Guardrails"
+      "summary": "Pause Agent"
+      "description": "Pause an agent: every SDK refuses its calls from the next policy\nrefresh (within about a minute), whatever its guardrail says."
+      "operationId": "guardrails_pause_agent"
+      "security":
+        - "HTTPBearer": []
+      "parameters":
+        - "name": "project_id"
+          "in": "path"
+          "required": true
+          "schema":
+            "type": "string"
+            "title": "Project Id"
+        - "name": "agent_name"
+          "in": "path"
+          "required": true
+          "schema":
+            "type": "string"
+            "title": "Agent Name"
+        - "name": "x-timezone-offset"
+          "in": "header"
+          "required": false
+          "schema":
+            "anyOf":
+              - "type": "string"
+              - "type": "null"
+            "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
+            "title": "X-Timezone-Offset"
+          "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
+      "responses":
+        "200":
+          "description": "Successful Response"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/LimitsSettings"
+          "headers":
+            "RateLimit-Policy":
+              "description": "The quota policy in force, e.g. \"public\";q=120;w=60 - 120 requests per 60 seconds."
+              "schema":
+                "type": "string"
+            "RateLimit":
+              "description": "Remaining quota and seconds until reset, e.g. \"public\";r=119;t=60."
+              "schema":
+                "type": "string"
+            "RateLimit-Limit":
+              "description": "Requests allowed per window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Remaining":
+              "description": "Requests left in the current window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Reset":
+              "description": "Seconds until the window resets."
+              "schema":
+                "type": "integer"
+        "401":
+          "description": "Missing or invalid credentials."
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ApiError"
+        "422":
+          "description": "Request validation failed."
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ApiError"
+        "429":
+          "description": "Rate limit exceeded. Wait for the number of seconds in Retry-After, then retry."
+          "headers":
+            "RateLimit-Policy":
+              "description": "The quota policy in force, e.g. \"public\";q=120;w=60 - 120 requests per 60 seconds."
+              "schema":
+                "type": "string"
+            "RateLimit":
+              "description": "Remaining quota and seconds until reset, e.g. \"public\";r=119;t=60."
+              "schema":
+                "type": "string"
+            "RateLimit-Limit":
+              "description": "Requests allowed per window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Remaining":
+              "description": "Requests left in the current window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Reset":
+              "description": "Seconds until the window resets."
+              "schema":
+                "type": "integer"
+            "Retry-After":
+              "description": "Seconds to wait before retrying. Always present on a 429."
+              "schema":
+                "type": "integer"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ApiError"
+    "delete":
+      "tags":
+        - "Guardrails"
+      "summary": "Resume Agent"
+      "description": "Resume a paused agent."
+      "operationId": "guardrails_resume_agent"
+      "security":
+        - "HTTPBearer": []
+      "parameters":
+        - "name": "project_id"
+          "in": "path"
+          "required": true
+          "schema":
+            "type": "string"
+            "title": "Project Id"
+        - "name": "agent_name"
+          "in": "path"
+          "required": true
+          "schema":
+            "type": "string"
+            "title": "Agent Name"
+        - "name": "x-timezone-offset"
+          "in": "header"
+          "required": false
+          "schema":
+            "anyOf":
+              - "type": "string"
+              - "type": "null"
+            "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
+            "title": "X-Timezone-Offset"
+          "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
+      "responses":
+        "200":
+          "description": "Successful Response"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/LimitsSettings"
+          "headers":
+            "RateLimit-Policy":
+              "description": "The quota policy in force, e.g. \"public\";q=120;w=60 - 120 requests per 60 seconds."
+              "schema":
+                "type": "string"
+            "RateLimit":
+              "description": "Remaining quota and seconds until reset, e.g. \"public\";r=119;t=60."
+              "schema":
+                "type": "string"
+            "RateLimit-Limit":
+              "description": "Requests allowed per window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Remaining":
+              "description": "Requests left in the current window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Reset":
+              "description": "Seconds until the window resets."
+              "schema":
+                "type": "integer"
+        "401":
+          "description": "Missing or invalid credentials."
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ApiError"
+        "422":
+          "description": "Request validation failed."
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ApiError"
+        "429":
+          "description": "Rate limit exceeded. Wait for the number of seconds in Retry-After, then retry."
+          "headers":
+            "RateLimit-Policy":
+              "description": "The quota policy in force, e.g. \"public\";q=120;w=60 - 120 requests per 60 seconds."
+              "schema":
+                "type": "string"
+            "RateLimit":
+              "description": "Remaining quota and seconds until reset, e.g. \"public\";r=119;t=60."
+              "schema":
+                "type": "string"
+            "RateLimit-Limit":
+              "description": "Requests allowed per window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Remaining":
+              "description": "Requests left in the current window."
+              "schema":
+                "type": "integer"
+            "RateLimit-Reset":
+              "description": "Seconds until the window resets."
+              "schema":
+                "type": "integer"
+            "Retry-After":
+              "description": "Seconds to wait before retrying. Always present on a 429."
+              "schema":
+                "type": "integer"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/ApiError"
+    "servers":
+      - "url": "https://api.agentcost.tech"
+        "description": "AgentCost API (origin). Sleeps when idle; a cold request can take ~60s."
+  "/v1/projects/{project_id}/guardrails/preview":
+    "post":
+      "tags":
+        - "Guardrails"
+      "summary": "Preview Guardrail"
+      "description": "Judge the last 7 days of one agent's calls against a proposed guardrail,\nwithout saving it: which calls and runs it would have caught."
+      "operationId": "guardrails_preview_guardrail"
+      "security":
+        - "HTTPBearer": []
+      "parameters":
+        - "name": "project_id"
+          "in": "path"
+          "required": true
+          "schema":
+            "type": "string"
+            "title": "Project Id"
+        - "name": "x-timezone-offset"
+          "in": "header"
+          "required": false
+          "schema":
+            "anyOf":
+              - "type": "string"
+              - "type": "null"
+            "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
+            "title": "X-Timezone-Offset"
+          "description": "Minutes east of UTC (330 for India). Days and hours are bucketed in this zone."
+      "requestBody":
+        "required": true
+        "content":
+          "application/json":
+            "schema":
+              "$ref": "#/components/schemas/GuardrailUpsert"
+      "responses":
+        "200":
+          "description": "Successful Response"
+          "content":
+            "application/json":
+              "schema":
+                "$ref": "#/components/schemas/AgentCompliance"
           "headers":
             "RateLimit-Policy":
               "description": "The quota policy in force, e.g. \"public\";q=120;w=60 - 120 requests per 60 seconds."
@@ -15183,6 +15937,24 @@
             "type": "string"
           "type": "array"
           "title": "Unknown Access Tools"
+        "mode":
+          "type": "string"
+          "title": "Mode"
+          "default": "observe"
+        "fallback_model":
+          "anyOf":
+            - "type": "string"
+            - "type": "null"
+          "title": "Fallback Model"
+        "paused":
+          "type": "boolean"
+          "title": "Paused"
+          "default": false
+        "known_tools":
+          "items":
+            "type": "string"
+          "type": "array"
+          "title": "Known Tools"
       "type": "object"
       "required":
         - "agent_name"
@@ -16077,6 +16849,28 @@
         "as_of":
           "type": "string"
           "title": "As Of"
+        "version":
+          "type": "string"
+          "title": "Version"
+          "default": ""
+        "paused_agents":
+          "items":
+            "type": "string"
+          "type": "array"
+          "title": "Paused Agents"
+        "fail_mode":
+          "type": "string"
+          "title": "Fail Mode"
+          "default": "open"
+        "prices":
+          "additionalProperties":
+            "additionalProperties":
+              "anyOf":
+                - "type": "number"
+                - "type": "null"
+            "type": "object"
+          "type": "object"
+          "title": "Prices"
       "type": "object"
       "required":
         - "guardrails"
@@ -17089,6 +17883,15 @@
         "enabled":
           "type": "boolean"
           "title": "Enabled"
+        "mode":
+          "type": "string"
+          "title": "Mode"
+          "default": "observe"
+        "fallback_model":
+          "anyOf":
+            - "type": "string"
+            - "type": "null"
+          "title": "Fallback Model"
         "created_at":
           "type": "string"
           "format": "date-time"
@@ -17154,6 +17957,23 @@
           "type": "boolean"
           "title": "Enabled"
           "default": true
+        "mode":
+          "anyOf":
+            - "type": "string"
+              "enum":
+                - "observe"
+                - "warn"
+                - "block"
+                - "downgrade"
+            - "type": "null"
+          "title": "Mode"
+        "fallback_model":
+          "anyOf":
+            - "type": "string"
+              "maxLength": 255
+              "minLength": 1
+            - "type": "null"
+          "title": "Fallback Model"
       "type": "object"
       "required":
         - "agent_name"
@@ -17275,6 +18095,84 @@
         - "avg"
         - "sample_size"
       "title": "LatencyPercentiles"
+    "LimitDecisionStat":
+      "properties":
+        "agent_name":
+          "type": "string"
+          "title": "Agent Name"
+        "rule":
+          "type": "string"
+          "title": "Rule"
+        "action":
+          "type": "string"
+          "title": "Action"
+        "count":
+          "type": "integer"
+          "title": "Count"
+        "cost_avoided_usd":
+          "type": "number"
+          "title": "Cost Avoided Usd"
+        "last_seen":
+          "anyOf":
+            - "type": "string"
+              "format": "date-time"
+            - "type": "null"
+          "title": "Last Seen"
+      "type": "object"
+      "required":
+        - "agent_name"
+        - "rule"
+        - "action"
+        - "count"
+        - "cost_avoided_usd"
+      "title": "LimitDecisionStat"
+    "LimitDecisionSummary":
+      "properties":
+        "blocked":
+          "type": "integer"
+          "title": "Blocked"
+          "default": 0
+        "downgraded":
+          "type": "integer"
+          "title": "Downgraded"
+          "default": 0
+        "warned":
+          "type": "integer"
+          "title": "Warned"
+          "default": 0
+        "observed":
+          "type": "integer"
+          "title": "Observed"
+          "default": 0
+        "cost_avoided_usd":
+          "type": "number"
+          "title": "Cost Avoided Usd"
+          "default": 0
+        "by_rule":
+          "items":
+            "$ref": "#/components/schemas/LimitDecisionStat"
+          "type": "array"
+          "title": "By Rule"
+      "type": "object"
+      "title": "LimitDecisionSummary"
+      "description": "What the runtime limits did in a window: calls refused, switched,\nwarned about and observed, and the spend the first two avoided."
+    "LimitsSettings":
+      "properties":
+        "fail_mode":
+          "type": "string"
+          "enum":
+            - "open"
+            - "closed"
+          "title": "Fail Mode"
+          "default": "open"
+        "paused_agents":
+          "items":
+            "type": "string"
+          "type": "array"
+          "title": "Paused Agents"
+      "type": "object"
+      "title": "LimitsSettings"
+      "description": "Project-wide runtime-limit settings."
     "MemberResponse":
       "properties":
         "id":
@@ -18061,6 +18959,11 @@
           "type": "number"
           "title": "Fx Rate"
           "default": 1
+        "budget_fallback_model":
+          "anyOf":
+            - "type": "string"
+            - "type": "null"
+          "title": "Budget Fallback Model"
       "type": "object"
       "required":
         - "project_id"
@@ -18127,6 +19030,20 @@
         "as_of":
           "type": "string"
           "title": "As Of"
+        "budget_usd":
+          "anyOf":
+            - "type": "number"
+            - "type": "null"
+          "title": "Budget Usd"
+        "spend_mtd_usd":
+          "type": "number"
+          "title": "Spend Mtd Usd"
+          "default": 0
+        "fallback_model":
+          "anyOf":
+            - "type": "string"
+            - "type": "null"
+          "title": "Fallback Model"
       "type": "object"
       "required":
         - "project_id"
@@ -18166,6 +19083,12 @@
             - "INR"
           "title": "Budget Currency"
           "default": "USD"
+        "budget_fallback_model":
+          "anyOf":
+            - "type": "string"
+              "maxLength": 255
+            - "type": "null"
+          "title": "Budget Fallback Model"
       "type": "object"
       "title": "ProjectBudgetUpdate"
       "description": "Update project budget settings.\n\n``monthly_budget_usd`` accepts the budget amount in ``budget_currency``\n(the name is retained for backward compatibility with prior clients)."
@@ -18698,6 +19621,25 @@
         - "tool_name"
         - "access"
       "title": "ToolAccessTagUpsert"
+    "ToolInventoryReport":
+      "properties":
+        "agent_name":
+          "type": "string"
+          "maxLength": 255
+          "minLength": 1
+          "title": "Agent Name"
+        "tools":
+          "items":
+            "type": "string"
+          "type": "array"
+          "maxItems": 500
+          "title": "Tools"
+      "type": "object"
+      "required":
+        - "agent_name"
+        - "tools"
+      "title": "ToolInventoryReport"
+      "description": "Tool names an agent can call, as the SDK saw them in a request's\n``tools`` parameter. Names only."
     "ToolUsage":
       "properties":
         "tool_name":

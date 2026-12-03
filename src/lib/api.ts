@@ -92,8 +92,43 @@ export interface Guardrail {
   max_tool_calls_per_run: number | null;
   max_cost_per_run_usd: number | null;
   enabled: boolean;
+  /** What the SDK does before a call that breaks this rule. */
+  mode: LimitMode;
+  /** The model a "downgrade" rule switches to. */
+  fallback_model: string | null;
   created_at: string;
   updated_at: string | null;
+}
+
+/**
+ * observe: the call runs, the decision is recorded. warn: runs, and the SDK
+ * logs a warning. block: the call is refused before it runs. downgrade: the
+ * call runs on the fallback model.
+ */
+export type LimitMode = "observe" | "warn" | "block" | "downgrade";
+
+export interface LimitDecisionStat {
+  agent_name: string;
+  rule: string;
+  action: "blocked" | "downgraded" | "warned" | "observed";
+  count: number;
+  cost_avoided_usd: number;
+  last_seen: string | null;
+}
+
+/** What runtime limits did in a window. */
+export interface LimitDecisionSummary {
+  blocked: number;
+  downgraded: number;
+  warned: number;
+  observed: number;
+  cost_avoided_usd: number;
+  by_rule: LimitDecisionStat[];
+}
+
+export interface LimitsSettings {
+  fail_mode: "open" | "closed";
+  paused_agents: string[];
 }
 
 export type BreachKind =
@@ -111,6 +146,8 @@ export interface GuardrailPolicyInput {
   max_tool_calls_per_run: number | null;
   max_cost_per_run_usd: number | null;
   enabled: boolean;
+  mode?: LimitMode;
+  fallback_model?: string | null;
 }
 
 export interface ToolAccessTag {
@@ -180,6 +217,12 @@ export interface AgentCompliance {
   breach_series: DailyBreaches[];
   breaches: GuardrailBreach[];
   unknown_access_tools: string[];
+  /** Runtime limits. */
+  mode: LimitMode;
+  fallback_model: string | null;
+  paused: boolean;
+  /** Tools the SDK saw the agent offer the model, run or not. */
+  known_tools: string[];
 }
 
 export interface GuardrailComplianceResponse {
@@ -669,6 +712,8 @@ export interface ProjectBudgetSettings {
   period_key: string;
   budget_currency: BudgetCurrency;
   fx_rate: number;
+  /** With a hard cap: the model calls switch to once the budget is spent. */
+  budget_fallback_model?: string | null;
 }
 
 export interface ProjectListItem {
@@ -1448,6 +1493,7 @@ class ApiClient {
       budget_enforcement_mode: "off" | "warn" | "hard_cap";
       budget_alert_thresholds: number[];
       budget_currency: BudgetCurrency;
+      budget_fallback_model?: string | null;
     },
   ): Promise<ProjectBudgetSettings> {
     return this.request(
@@ -1498,6 +1544,39 @@ class ApiClient {
     return this.request(
       `/v1/projects/${projectId}/guardrails/tool-tags`,
       { method: "PUT", body: JSON.stringify(payload) },
+      "jwt",
+    );
+  }
+
+  /** Judge the last 7 days against a rule without saving it. */
+  async previewGuardrail(projectId: string, payload: GuardrailPolicyInput): Promise<AgentCompliance> {
+    return this.request(
+      `/v1/projects/${projectId}/guardrails/preview`,
+      { method: "POST", body: JSON.stringify(payload) },
+      "jwt",
+    );
+  }
+
+  async getLimitDecisions(range: string = "7d"): Promise<LimitDecisionSummary> {
+    return this.request(`/v1/guardrails/decisions?range=${encodeURIComponent(range)}`);
+  }
+
+  async setAgentPaused(projectId: string, agentName: string, paused: boolean): Promise<LimitsSettings> {
+    return this.request(
+      `/v1/projects/${projectId}/guardrails/paused/${encodeURIComponent(agentName)}`,
+      { method: paused ? "PUT" : "DELETE" },
+      "jwt",
+    );
+  }
+
+  async getLimitsSettings(): Promise<LimitsSettings> {
+    return this.request(`/v1/guardrails/settings`);
+  }
+
+  async updateLimitsSettings(projectId: string, settings: LimitsSettings): Promise<LimitsSettings> {
+    return this.request(
+      `/v1/projects/${projectId}/guardrails/settings`,
+      { method: "PUT", body: JSON.stringify(settings) },
       "jwt",
     );
   }

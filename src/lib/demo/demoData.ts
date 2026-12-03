@@ -36,6 +36,7 @@ import type {
   RunCostDistribution,
   OutcomeStats,
   Guardrail,
+  LimitDecisionSummary,
   GuardrailComplianceResponse,
   AgentCompliance,
   ToolAccessTag,
@@ -1395,6 +1396,8 @@ export function demoGuardrails(): Guardrail[] {
       max_tool_calls_per_run: 6,
       max_cost_per_run_usd: 0.05,
       enabled: true,
+      mode: "downgrade",
+      fallback_model: "gpt-4o-mini",
       created_at: created,
       updated_at: created,
     },
@@ -1407,6 +1410,8 @@ export function demoGuardrails(): Guardrail[] {
       max_tool_calls_per_run: 8,
       max_cost_per_run_usd: null,
       enabled: true,
+      mode: "block",
+      fallback_model: null,
       created_at: created,
       updated_at: created,
     },
@@ -1419,6 +1424,8 @@ export function demoGuardrails(): Guardrail[] {
       max_tool_calls_per_run: null,
       max_cost_per_run_usd: null,
       enabled: true,
+      mode: "observe",
+      fallback_model: null,
       created_at: created,
       updated_at: created,
     },
@@ -1496,6 +1503,44 @@ function withComplianceDetail(
   return { ...a, total_cost, tool_usage, model_usage, run_stats, breach_series };
 }
 
+type BaseCompliance = Omit<AgentCompliance, "mode" | "fallback_model" | "paused" | "known_tools">;
+
+/** Runtime-limit fields for the demo agents: modes as a real team would set
+ * them, and the tools the SDK reported for each. */
+const DEMO_LIMIT_MODES: Record<string, { mode: Guardrail["mode"]; fallback_model: string | null }> = {
+  "support-triage-agent": { mode: "downgrade", fallback_model: "gpt-4o-mini" },
+  "research-agent": { mode: "block", fallback_model: null },
+  "email-drafter": { mode: "observe", fallback_model: null },
+};
+const DEMO_KNOWN_TOOLS: Record<string, string[]> = {
+  "support-triage-agent": ["search_docs", "create_ticket"],
+  "research-agent": ["web_search", "fetch_url"],
+  "email-drafter": ["send_email", "lookup_contact"],
+};
+
+function demoLimitFields(name: string) {
+  const mode = DEMO_LIMIT_MODES[name] ?? { mode: "observe" as const, fallback_model: null };
+  return { ...mode, paused: false, known_tools: DEMO_KNOWN_TOOLS[name] ?? [] };
+}
+
+/** What the demo's limits did this week: the Guardrails page summary. */
+export function demoLimitDecisions(range: string): LimitDecisionSummary {
+  const n = (perWeek: number) => Math.max(1, Math.round((perWeek * rangeToDays(range)) / 7));
+  const by_rule = [
+    { agent_name: "support-triage-agent", rule: "run_cost", action: "downgraded" as const, count: n(212), cost_avoided_usd: Math.round(6.84 * rangeToDays(range) / 7 * 100) / 100, last_seen: new Date().toISOString() },
+    { agent_name: "research-agent", rule: "tool_calls", action: "blocked" as const, count: n(24), cost_avoided_usd: Math.round(3.12 * rangeToDays(range) / 7 * 100) / 100, last_seen: new Date().toISOString() },
+    { agent_name: "email-drafter", rule: "read_only", action: "observed" as const, count: n(119), cost_avoided_usd: 0, last_seen: new Date().toISOString() },
+  ];
+  return {
+    blocked: by_rule[1].count,
+    downgraded: by_rule[0].count,
+    warned: 0,
+    observed: by_rule[2].count,
+    cost_avoided_usd: Math.round(by_rule.reduce((sum, r) => sum + r.cost_avoided_usd, 0) * 100) / 100,
+    by_rule,
+  };
+}
+
 export function demoGuardrailCompliance(
   range: string,
 ): GuardrailComplianceResponse {
@@ -1510,7 +1555,7 @@ export function demoGuardrailCompliance(
   const researchTracked = Math.round(totalFor("research-agent") * 0.85);
   const emailTracked = Math.max(3, Math.round(totalFor("email-drafter") * 0.008));
 
-  const agents: AgentCompliance[] = [
+  const agents: BaseCompliance[] = [
     {
       agent_name: "email-drafter",
       status: "breach",
@@ -1593,7 +1638,7 @@ export function demoGuardrailCompliance(
       breach_series: [],
     },
     ...["code-review-agent", "faq-bot", "report-writer", "sentiment-classifier"].map(
-      (name): AgentCompliance => ({
+      (name): BaseCompliance => ({
         agent_name: name,
         status: "no_guardrail",
         read_only: false,
@@ -1622,7 +1667,7 @@ export function demoGuardrailCompliance(
   );
   const days = rangeToDays(range);
   return {
-    agents: agents.map((a) => withComplianceDetail(a, days, now)),
+    agents: agents.map((a) => withComplianceDetail({ ...a, ...demoLimitFields(a.agent_name) }, days, now)),
     tool_tags: DEMO_TOOL_TAGS,
     start_time: new Date(now - rangeToDays(range) * 86400_000).toISOString(),
     end_time: new Date(now).toISOString(),

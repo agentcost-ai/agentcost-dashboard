@@ -73,9 +73,9 @@ const ENFORCEMENT_OPTIONS: {
   },
   {
     value: "hard_cap",
-    label: "Block when budget is reached",
+    label: "Stop calls when budget is reached",
     description:
-      "Same alerts as Notify, plus reject new events once month-to-date spend hits the budget. Coding agents connected with --enforce also refuse new prompts.",
+      "Same alerts as Notify. Once month-to-date spend hits the budget, the SDKs refuse new calls before they are sent, or switch them to a cheaper model you choose. Coding agents connected with --enforce refuse new prompts. Usage is always recorded.",
     icon: Ban,
     iconClass: "text-red-300 bg-red-500/10",
   },
@@ -264,6 +264,7 @@ export function BudgetSettingsCard({ projectId }: BudgetSettingsCardProps) {
   const [fxSource, setFxSource] = useState<string | null>(null);
   const [budgetInput, setBudgetInput] = useState<string>("");
   const [mode, setMode] = useState<EnforcementMode>("warn");
+  const [fallbackModel, setFallbackModel] = useState<string>("");
   const [thresholds, setThresholds] = useState<number[]>(DEFAULT_THRESHOLDS);
   const [newThreshold, setNewThreshold] = useState<string>("");
   const [thresholdError, setThresholdError] = useState<string | null>(null);
@@ -285,6 +286,7 @@ export function BudgetSettingsCard({ projectId }: BudgetSettingsCardProps) {
         data.monthly_budget_usd != null ? String(data.monthly_budget_usd) : "",
       );
       setMode(data.budget_enforcement_mode);
+      setFallbackModel(data.budget_fallback_model ?? "");
       setThresholds(
         data.budget_alert_thresholds?.length
           ? [...data.budget_alert_thresholds].sort((a, b) => a - b)
@@ -398,6 +400,7 @@ export function BudgetSettingsCard({ projectId }: BudgetSettingsCardProps) {
         budget_enforcement_mode: mode,
         budget_alert_thresholds: thresholds,
         budget_currency: currency,
+        budget_fallback_model: mode === "hard_cap" ? fallbackModel.trim() || null : null,
       });
       setSettings(updated);
       setSaveMessage({ type: "success", text: "Budget settings saved." });
@@ -550,6 +553,20 @@ export function BudgetSettingsCard({ projectId }: BudgetSettingsCardProps) {
                   <div className="mt-1.5">
                     <EnforcementDropdown value={mode} onChange={setMode} />
                   </div>
+                  {mode === "hard_cap" && (
+                    <label className="mt-3 block">
+                      <span className="text-[12.5px] text-neutral-300">
+                        When the budget runs out, switch calls to
+                      </span>
+                      <input
+                        type="text"
+                        value={fallbackModel}
+                        onChange={(e) => setFallbackModel(e.target.value)}
+                        placeholder="Leave empty to stop calls instead"
+                        className="mt-1 w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 font-mono text-[13px] text-neutral-100 outline-none focus:border-white/30"
+                      />
+                    </label>
+                  )}
                 </div>
               </div>
 

@@ -26,7 +26,10 @@ function DemoEntry() {
     // the (client-side) demo, which is plenty of runway to cold-start the
     // service so signup later feels instant.
     prewarmBackend(true);
-    window.location.replace("/dashboard");
+    // ?to= opens one dashboard page instead of the overview. Same-origin
+    // paths of one segment only, so the link cannot be pointed elsewhere.
+    const to = searchParams.get("to");
+    window.location.replace(to && /^\/[a-z][a-z-]{0,40}$/.test(to) ? to : "/dashboard");
   }, [searchParams]);
 
   return (

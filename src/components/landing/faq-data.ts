@@ -43,6 +43,10 @@ export const faqs = [
                 a: "Costs are calculated in real-time using the formula: (input_tokens × input_price) + (output_tokens × output_price). Token counts come from tiktoken (OpenAI's tokenizer), and pricing data for 3,500+ models is maintained via LiteLLM's pricing database which you can sync at any time.",
             },
             {
+                q: "Can AgentCost stop an agent before it overspends?",
+                a: "Yes. Give each agent limits on the Guardrails page: which models and tools it may use, and how many tool calls or dollars one run may take. The Python SDK (0.4 or later) and TypeScript SDK (0.2 or later) check every call in your process before it is sent. A call over a limit is stopped, and costs nothing, or switched to a cheaper model you choose. A monthly budget with a hard cap works the same way. You can pause any agent in one click, and try a rule in record-only mode against the last seven days before it stops anything. Claude Code and Codex are held to the same limits on machines connected with --enforce.",
+            },
+            {
                 q: "Can I track costs per agent in a multi-agent system?",
                 a: "Yes. Use the context manager with track_costs.agent('agent-name') to attribute all LLM calls within that block to a specific agent. The dashboard then shows per-agent breakdowns, comparisons, and optimization suggestions.",
             },

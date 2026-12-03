@@ -88,6 +88,22 @@ export const blogPosts: BlogPost[] = [
 
 export const changelogEntries: ChangelogEntry[] = [
   {
+    version: "v1.17.0",
+    date: "2026-11-30",
+    summary: "Guardrails that act before the call",
+    changes: [
+      "Every guardrail now has a mode the Python and TypeScript SDKs apply before a call is sent: record only, warn, stop the call, or switch it to a cheaper model. A stopped call never reaches the provider and costs nothing. Existing guardrails start as record only, so upgrading changes nothing until you choose a mode.",
+      "Pause an agent from the Guardrails page and every SDK refuses its calls within a minute. Claude Code and Codex connected with --enforce refuse its prompts and tools from their next turn.",
+      "Claude Code and Codex follow each guardrail's mode too. Their decisions are sent with each sync and appear on the Guardrails page. Existing guardrails for them keep stopping calls, as they did before modes.",
+      "When a call is stopped or switched, owners and admins are notified and the project webhook receives limit.action, once per agent, rule and action per hour, with what was not spent. Point the webhook at Slack and it arrives as a message with Edit limits, Pause, Enforce and Raise the budget buttons.",
+      "The TypeScript SDK now enforces cost per run and spots a spent budget before the server does, from prices that come with the limits. LangChain.js calls can be stopped too. Limits are fetched with an ETag, so an unchanged policy costs a 304.",
+      "A redesigned Guardrails page: what the limits saved, then one list of agents with whether each is protected, its limits and what they did, and Enforce to turn a watching rule into a stopping one. Pick tools and models from what the agent uses and from the model catalogue, and see the 7-day check update as you edit.",
+      "A budget hard cap is now enforced where the money is spent: once the month's budget is spent, calls are refused, or switched to the fallback model you set in Settings. Usage is always recorded; the API no longer rejects events at the cap, which used to leave the dashboard blind while the agent kept spending.",
+      "Tools an agent offers the model are reported by name when the SDK first sees them, so a tool can be permitted, refused or tagged before it ever runs.",
+      "Check a rule against the last 7 days before saving it, and see on the Guardrails page how many calls were stopped or switched and what that saved.",
+    ],
+  },
+  {
     version: "v1.16.0",
     date: "2026-11-20",
     summary: "A TypeScript SDK for Node.js",

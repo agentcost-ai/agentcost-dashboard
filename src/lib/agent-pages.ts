@@ -56,7 +56,8 @@ npm install @agentcost/sdk
 
 - **Per-agent attribution** — wrap a block with \`track_costs.agent("planner")\` and every call inside it is billed to that agent.
 - **Workflow and trace analysis** — step costs, repeated work and per-run totals across multi-step agents.
-- **Budget guardrails** — monthly project budgets with threshold alerts, and an optional hard cap that rejects ingestion with a 429 once the budget is reached.
+- **Budget guardrails** — monthly project budgets with threshold alerts, and an optional hard cap the SDKs enforce before the call once the budget is reached: the call is refused, or switched to a fallback model. Usage is always recorded.
+- **Runtime limits** — each guardrail has a mode the Python and TypeScript SDKs apply before a call: record only, warn, stop the call, or switch to a cheaper model. Agents can be paused from the dashboard, and the SDK reports the tools an agent offers so rules can cover tools before they first run.
 - **Guardrail compliance** — declare per agent whether it is read-only and which tools it may call; the dashboard reports breaches per agent from observed tool usage and alerts on them, kept separate from success rate.
 - **Optimization recommendations** — cheaper-model suggestions and caching opportunities derived from your own traffic, with effectiveness tracked after you apply them.
 - **Executive reports** — a board-ready PDF or CSV over any date range.

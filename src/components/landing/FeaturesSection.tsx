@@ -78,9 +78,9 @@ const QUESTIONS: Question[] = [
   {
     tag: "Guardrails",
     q: "Can it stop before it spends?",
-    a: "Declare which tools, models and cost per run each agent may use. On Claude Code and Codex, a call that breaks the rule is refused before it runs.",
+    a: "Yes. Set which tools, models and cost per run each agent may use. A call that breaks a limit is stopped, or switched to a cheaper model, before it reaches the provider.",
     span: "lg:col-span-5",
-    link: { href: "/docs/coding-agents#enforce", label: "How enforcement works" },
+    link: { href: "#limits", label: "See what limits do" },
     shot: {
       src: "/landing/guardrails.webp",
       w: 1640,
