@@ -1,34 +1,45 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono, Caveat, Geist } from "next/font/google";
+import localFont from "next/font/local";
 import Script from "next/script";
 import "./globals.css";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { BackendPrewarm } from "@/components/BackendPrewarm";
 import { jsonLd, siteGraph } from "@/lib/structured-data";
 
-const inter = Inter({
+// Fonts are self-hosted (Latin subset, variable weight, from Google Fonts,
+// SIL Open Font License). next/font/google fetched them from Google at build
+// time, and a build broke when Google answered with a URL format Turbopack
+// could not parse; local files make the build independent of Google.
+const inter = localFont({
+  src: "../fonts/inter-latin.woff2",
   variable: "--font-inter",
-  subsets: ["latin"],
+  weight: "100 900",
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const jetbrainsMono = localFont({
+  src: "../fonts/jetbrains-mono-latin.woff2",
   variable: "--font-jetbrains",
-  subsets: ["latin"],
+  weight: "100 800",
+  fallback: ["ui-monospace", "monospace"],
+  adjustFontFallback: false,
 });
 
 // Landing display face (hero and section headings): one geometric sans,
 // set large and tight. Variable weight.
-const geist = Geist({
+const geist = localFont({
+  src: "../fonts/geist-latin.woff2",
   variable: "--font-geist",
-  subsets: ["latin"],
+  weight: "100 900",
   display: "swap",
 });
 
 // Used only for hand-drawn feature annotations (our signature flourish).
-const caveat = Caveat({
+const caveat = localFont({
+  src: "../fonts/caveat-latin.woff2",
   variable: "--font-caveat",
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
+  weight: "400 700",
+  fallback: ["cursive"],
+  adjustFontFallback: false,
 });
 
 export const metadata: Metadata = {
