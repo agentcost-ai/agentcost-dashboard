@@ -57,6 +57,16 @@ const columns = [
         href: "https://github.com/agentcost-ai",
         external: true,
       },
+      {
+        label: "LinkedIn",
+        href: "https://www.linkedin.com/company/agentcosthq/",
+        external: true,
+      },
+      {
+        label: "X",
+        href: "https://x.com/AgentCostHQ",
+        external: true,
+      },
     ],
   },
   {

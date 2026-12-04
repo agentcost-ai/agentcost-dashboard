@@ -48,6 +48,9 @@ describe("Organization schema", () => {
     expect(organization.slogan).toBe("Never wonder which agent spiked your AI bill again");
     expect(organization.sameAs).toEqual([
       "https://github.com/agentcost-ai",
+      "https://www.linkedin.com/company/agentcosthq/",
+      "https://x.com/AgentCostHQ",
+      "https://www.crunchbase.com/organization/agentcost",
       "https://pypi.org/project/agentcost/",
       "https://dev.to/kushagra125",
     ]);

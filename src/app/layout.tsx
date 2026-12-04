@@ -80,6 +80,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
+    site: "@AgentCostHQ",
   },
   // NOTE: do NOT set a fixed `alternates.canonical` here — it leaks to every
   // page that doesn't override it, making them look like duplicates of the

@@ -63,6 +63,11 @@ export const LOGO = {
 export const GITHUB_ORG_URL = "https://github.com/agentcost-ai";
 export const PYPI_URL = "https://pypi.org/project/agentcost/";
 export const SDK_REPO_URL = "https://github.com/agentcost-ai/agentcost-sdk";
+export const LINKEDIN_URL = "https://www.linkedin.com/company/agentcosthq/";
+export const X_URL = "https://x.com/AgentCostHQ";
+export const CRUNCHBASE_URL = "https://www.crunchbase.com/organization/agentcost";
+export const JS_SDK_REPO_URL = "https://github.com/agentcost-ai/agentcost-js";
+export const NPM_URL = "https://www.npmjs.com/package/@agentcost/sdk";
 
 export function organizationSchema() {
   return {
@@ -107,7 +112,7 @@ export function organizationSchema() {
     // verified domain, which is the strongest off-site tie between the name and
     // this site. Add a LinkedIn company page, X account, Product Hunt, Crunchbase
     // or Wikidata item here once they exist -- never a URL that isn't ours.
-    sameAs: [GITHUB_ORG_URL, PYPI_URL, "https://dev.to/kushagra125"],
+    sameAs: [GITHUB_ORG_URL, LINKEDIN_URL, X_URL, CRUNCHBASE_URL, PYPI_URL, "https://dev.to/kushagra125"],
     founder: { "@id": FOUNDER_ID },
   };
 }
@@ -152,9 +157,9 @@ export function softwareApplicationSchema() {
     image: LOGO.url,
     isAccessibleForFree: true,
     license: `${SDK_REPO_URL}/blob/main/LICENSE`,
-    sameAs: [SDK_REPO_URL, PYPI_URL],
+    sameAs: [SDK_REPO_URL, PYPI_URL, JS_SDK_REPO_URL, NPM_URL],
     description:
-      "Traces every LLM call to the agent, run and step that made it, for OpenAI, Anthropic, Gemini and LangChain across 3,500+ models.",
+      "Python and TypeScript SDKs that trace every LLM call to the agent, run and step that made it, for OpenAI, Anthropic, Gemini and LangChain across 3,500+ models.",
     downloadUrl: PYPI_URL,
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
     publisher: { "@id": ORGANIZATION_ID },
