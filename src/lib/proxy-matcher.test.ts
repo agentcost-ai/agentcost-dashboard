@@ -27,6 +27,10 @@ describe("proxy matcher", () => {
     }
   });
 
+  it("serves downloadable scripts as files, whatever Accept says", () => {
+    expect(proxied("/check_retirements.py")).toBe(false);
+  });
+
   it("still negotiates pages", () => {
     for (const path of ["/", "/docs", "/blog/some-post", "/compare/helicone", "/ai-agent-cost-calculator"]) {
       expect(proxied(path), path).toBe(true);
@@ -34,7 +38,7 @@ describe("proxy matcher", () => {
   });
 
   it("still rate limits API paths, including model ids that contain dots", () => {
-    for (const path of ["/api/v1/pricing", "/api/v1/pricing/gpt-4.1", "/api/mcp"]) {
+    for (const path of ["/api/v1/pricing", "/api/v1/pricing/gpt-4.1", "/api/mcp", "/api/v1/pricing/x.py"]) {
       expect(proxied(path), path).toBe(true);
     }
   });
