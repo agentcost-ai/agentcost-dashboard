@@ -9,6 +9,12 @@ from datetime import date
 
 ROOT = sys.argv[1] if len(sys.argv) > 1 else "."
 EXTS = {".py", ".ts", ".tsx", ".js", ".mjs", ".json", ".yaml", ".yml", ".toml", ".env", ".md"}
+
+
+def wanted(name):
+    # splitext(".env") is (".env", ""), so env files are matched by name:
+    # .env, .env.local, .env.production, prod.env ...
+    return os.path.splitext(name)[1] in EXTS or name == ".env" or name.startswith(".env.")
 SKIP = {"node_modules", ".git", ".venv", "venv", "dist", "build", ".next", "__pycache__"}
 
 req = urllib.request.Request("https://api.agentcost.tech/v1/pricing", headers={"User-Agent": "retirement-check"})
@@ -24,7 +30,7 @@ hits = {}
 for folder, dirs, files in os.walk(ROOT):
     dirs[:] = [d for d in dirs if d not in SKIP]
     for f in files:
-        if os.path.splitext(f)[1] not in EXTS:
+        if not wanted(f):
             continue
         path = os.path.join(folder, f)
         try:
