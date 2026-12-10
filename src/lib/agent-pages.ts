@@ -476,6 +476,9 @@ The pricing tools are public: no credentials, no sign-up, no OAuth. The account
 tools need your project API key. Serves both the current stateless MCP revision
 (2026-07-28) and the older handshake era, so any client works.
 
+Listed in the official MCP Registry as tech.agentcost/mcp, and on Glama:
+https://glama.ai/mcp/connectors/tech.agentcost/mcp
+
 ## Connect
 
 Claude Code:

@@ -89,6 +89,18 @@ export default function McpDocsPage() {
             revisions {SUPPORTED_VERSIONS.join(", ")}, so both the current
             stateless revision and the older handshake era work.
           </p>
+          <p>
+            Listed in the official MCP Registry as{" "}
+            <span className="font-mono">tech.agentcost/mcp</span> and on{" "}
+            <a
+              href="https://glama.ai/mcp/connectors/tech.agentcost/mcp"
+              target="_blank"
+              rel="noopener"
+            >
+              Glama
+            </a>
+            , where you can browse the tools and their quality score.
+          </p>
         </div>
 
         <Section id="connect" title="Connect">
