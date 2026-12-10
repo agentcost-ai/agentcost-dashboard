@@ -22,6 +22,8 @@ describe("proxy matcher", () => {
       "/blog/some-post/opengraph-image",
       "/compare/helicone/opengraph-image",
       "/ai-agent-cost-calculator/opengraph-image",
+      "/sitemap.xml",
+      "/llm-pricing/sitemap.xml",
     ]) {
       expect(proxied(path), path).toBe(false);
     }
@@ -32,7 +34,7 @@ describe("proxy matcher", () => {
   });
 
   it("still negotiates pages", () => {
-    for (const path of ["/", "/docs", "/blog/some-post", "/compare/helicone", "/ai-agent-cost-calculator"]) {
+    for (const path of ["/", "/docs", "/blog/some-post", "/compare/helicone", "/ai-agent-cost-calculator", "/llm-pricing", "/llm-pricing/claude-sonnet-5-5"]) {
       expect(proxied(path), path).toBe(true);
     }
   });

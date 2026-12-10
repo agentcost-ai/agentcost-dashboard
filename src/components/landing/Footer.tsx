@@ -27,6 +27,7 @@ const columns = [
       { label: "API Reference", href: "/docs/api" },
       { label: "Model Catalog", href: "/docs/models" },
       { label: "AI Agent Cost Calculator", href: "/ai-agent-cost-calculator" },
+      { label: "LLM API Pricing", href: "/llm-pricing" },
       { label: "MCP Server", href: "/docs/mcp" },
       // external: a raw file, not an app route — <Link> would try a client-side
       // navigation to a non-page and fall back to a hard load.

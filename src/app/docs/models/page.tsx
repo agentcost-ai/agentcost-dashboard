@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import ModelCatalogContent from "./content";
 import { getCatalog } from "@/lib/catalog";
+import { familyKey, modelPages } from "@/lib/model-pages";
 
 export const metadata: Metadata = {
   title: "Model Catalog: Supported LLMs & Live Pricing",
@@ -18,11 +19,19 @@ export const revalidate = 86400;
 
 export default async function ModelCatalogPage() {
   const { models, syncStatus } = await getCatalog();
+  const slugs = new Set(modelPages(models, new Date().toISOString().slice(0, 10)).map((p) => p.slug));
+  // Link each catalogue row to its model's pricing page, when it has one.
+  const pricingPages = Object.fromEntries(
+    models
+      .map((m) => [m.model_name, familyKey(m.model_name)] as const)
+      .filter(([, slug]) => slugs.has(slug)),
+  );
 
   return (
     <ModelCatalogContent
       initialModels={models}
       initialSyncStatus={syncStatus}
+      pricingPages={pricingPages}
     />
   );
 }

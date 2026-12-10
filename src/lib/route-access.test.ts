@@ -30,6 +30,9 @@ describe("public routes", () => {
     expect(isPublicRoute("/docs/sdk")).toBe(true);
     expect(isPublicRoute("/blog/budget-guardrails-for-llm-spend")).toBe(true);
     expect(isPublicRoute("/compare/helicone")).toBe(true);
+    expect(isPublicRoute("/llm-pricing")).toBe(true);
+    expect(isPublicRoute("/llm-pricing/claude-sonnet-5-5")).toBe(true);
+    expect(isProtectedRoute("/llm-pricing/claude-sonnet-5-5")).toBe(false);
   });
 });
 

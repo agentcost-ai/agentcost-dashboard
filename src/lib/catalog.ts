@@ -27,6 +27,10 @@ export interface ModelPricing {
   mode: string | null;
   /** Upstream-announced retirement date (YYYY-MM-DD); null = none. */
   deprecation_date: string | null;
+  /** Per-1k prompt-cache write rate; null/absent when none is published. */
+  cache_write?: number | null;
+  /** When this model's price last changed in the catalogue (ISO timestamp). */
+  updated_at?: string | null;
 }
 
 export interface SyncStatus {
@@ -111,6 +115,8 @@ export async function getCatalog(): Promise<{
       cached_input: p.cached_input ?? null,
       mode: p.mode ?? null,
       deprecation_date: p.deprecation_date ?? null,
+      cache_write: p.cache_write ?? null,
+      updated_at: p.updated_at ?? null,
     }),
   );
 

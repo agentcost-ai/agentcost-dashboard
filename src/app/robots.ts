@@ -25,6 +25,8 @@ export default function robots(): MetadataRoute.Robots {
     ],
     // No `host` directive: it's non-standard — GSC flags it "Rule ignored by
     // Googlebot". Host canonicalization is handled by the Vercel www redirect.
-    sitemap: `${BASE_URL}/sitemap.xml`,
+    // Model pricing pages are generated from the live catalogue, so they have
+    // their own sitemap (app/llm-pricing/sitemap.ts).
+    sitemap: [`${BASE_URL}/sitemap.xml`, `${BASE_URL}/llm-pricing/sitemap.xml`],
   };
 }

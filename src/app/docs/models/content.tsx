@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import Link from "next/link";
 import { Search, ChevronDown, ChevronUp, Loader2, Zap, Calendar, CalendarClock, Cpu, Copy, Check, X } from "lucide-react";
 import { PageHeader } from "@/components/docs/primitives";
 import { FilterMenu } from "@/components/docs/FilterMenu";
@@ -70,11 +71,14 @@ interface ModelsPageProps {
   /** Catalog fetched on the server (page.tsx) so it ships in crawlable HTML. */
   initialModels?: ModelPricing[];
   initialSyncStatus?: SyncStatus | null;
+  /** Catalogue model name → its /llm-pricing page slug, for models that have one. */
+  pricingPages?: Record<string, string>;
 }
 
 export default function ModelsPage({
   initialModels = [],
   initialSyncStatus = null,
+  pricingPages = {},
 }: ModelsPageProps) {
   const hasServerData = initialModels.length > 0;
 
@@ -319,6 +323,13 @@ export default function ModelsPage({
     <>
         <PageHeader eyebrow="Catalog" title="Model catalog">
           <p>Every model AgentCost can bill, with live per-token pricing and announced retirement dates.</p>
+          <p>
+            Comparing a specific model? Its{" "}
+            <Link href="/llm-pricing" className="text-sky-400 hover:text-sky-300">
+              pricing page
+            </Link>{" "}
+            shows the same model&apos;s price at every provider and what an agent run costs on it.
+          </p>
         </PageHeader>
 
         {/* Stats Cards */}
@@ -618,6 +629,14 @@ export default function ModelsPage({
                             <code className="font-mono text-[13px] text-neutral-100">
                               {model.model_name}
                             </code>
+                            {pricingPages[model.model_name] && (
+                              <Link
+                                href={`/llm-pricing/${pricingPages[model.model_name]}`}
+                                className="shrink-0 text-[11px] text-sky-400/80 hover:text-sky-300"
+                              >
+                                pricing
+                              </Link>
+                            )}
                             {model.deprecation_date && (
                               <span
                                 className="shrink-0 rounded-full border border-white/10 px-2 py-0.5 text-[11px] text-neutral-400"

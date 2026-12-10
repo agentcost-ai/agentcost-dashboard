@@ -209,6 +209,6 @@ export const config = {
      * opengraph-image is matched at any depth: blog posts, comparisons and the
      * calculator each have their own share card under their segment.
      */
-    "/((?!_next/|api/markdown|favicon\\.ico|icon\\.svg|(?:.*/)?opengraph-image|robots\\.txt|sitemap\\.xml|llms\\.txt|llms-full\\.txt|openapi\\.json|openapi\\.yaml|.*\\.txt$|(?!api/).*\\.py$|(?!api/).*\\.(?:png|jpe?g|gif|webp|avif|svg|ico|woff2?)$).*)",
+    "/((?!_next/|api/markdown|favicon\\.ico|icon\\.svg|(?:.*/)?opengraph-image|robots\\.txt|(?:.*/)?sitemap\\.xml|llms\\.txt|llms-full\\.txt|openapi\\.json|openapi\\.yaml|.*\\.txt$|(?!api/).*\\.py$|(?!api/).*\\.(?:png|jpe?g|gif|webp|avif|svg|ico|woff2?)$).*)",
   ],
 };

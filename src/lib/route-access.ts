@@ -11,6 +11,7 @@ export const PUBLIC_ROUTES = [
   "/demo", // Demo entry point — sets demo mode then redirects to dashboard
   "/pricing",
   "/ai-agent-cost-calculator", // Public tool, found through search.
+  "/llm-pricing", // Per-model pricing pages, found through search.
   "/blog",
   "/changelog",
   "/compare", // Competitor comparison pages — these exist to be found by

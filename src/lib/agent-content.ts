@@ -292,6 +292,7 @@ export function llmsTxt(): string {
     "",
     `- [OpenAPI 3.1 specification](${SITE_URL}/openapi.json): the complete API surface, typed, with an operationId and description on every operation. YAML at ${SITE_URL}/api/openapi.yaml.`,
     `- [llms-full.txt](${SITE_URL}/llms-full.txt): every page above concatenated into one markdown document.`,
+    `- [LLM API pricing by model](${SITE_URL}/llm-pricing): one page per widely used model, with its price at every provider that sells it, cached-input rates, retirement dates and the cost of an agent run. Each page also answers to \`Accept: text/markdown\`.`,
     `- [MCP server](${SITE_URL}/api/mcp): the same pricing capabilities as MCP tools over Streamable HTTP, no credentials, plus your own project's spend with an API key. Client setup at ${SITE_URL}/docs/mcp.`,
     `- [Sitemap](${SITE_URL}/sitemap.xml): the indexable URL set.`,
     `- [API origin](${API_URL}): the same public endpoints, un-mirrored. This host sleeps when idle, so the first request can take up to a minute — prefer ${SITE_URL}/api/v1.`,

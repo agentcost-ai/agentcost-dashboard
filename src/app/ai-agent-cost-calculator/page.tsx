@@ -16,6 +16,7 @@ import {
   runCost,
   runTokens,
 } from "@/lib/agent-cost";
+import { familyKey, modelPages } from "@/lib/model-pages";
 import { SITE_URL } from "@/lib/site";
 import { ORGANIZATION_ID, breadcrumbList, jsonLd } from "@/lib/structured-data";
 
@@ -49,6 +50,7 @@ export default async function AgentCostCalculatorPage() {
   const today = new Date().toISOString().slice(0, 10);
   const { models, syncStatus } = await getCatalog();
   const featured = featuredModels(models, today);
+  const pageSlugs = new Set(modelPages(models, today).map((p) => p.slug));
   const pickerModels = calculatorModels(models, today);
   // The picker must contain every model the comparison can select.
   const pickerNames = new Set(pickerModels.map((m) => m.model_name));
@@ -213,7 +215,16 @@ export default async function AgentCostCalculatorPage() {
                   {tableRows.map((row) => (
                     <tr key={row.model.model_name} className="border-t border-white/6 transition-colors first:border-t-0 hover:bg-white/[0.02]">
                       <td className="px-6 py-3.5">
-                        <span className="font-mono text-[13px] text-white">{row.model.model_name}</span>
+                        {pageSlugs.has(familyKey(row.model.model_name)) ? (
+                          <Link
+                            href={`/llm-pricing/${familyKey(row.model.model_name)}`}
+                            className="font-mono text-[13px] text-white hover:text-sky-300"
+                          >
+                            {row.model.model_name}
+                          </Link>
+                        ) : (
+                          <span className="font-mono text-[13px] text-white">{row.model.model_name}</span>
+                        )}
                         <span className="block text-[12px] text-neutral-600">{row.model.provider}</span>
                       </td>
                       {row.perRun.map((cost, i) => (

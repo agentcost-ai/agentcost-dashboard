@@ -103,6 +103,8 @@ describe("llms.txt", () => {
       `${SITE_URL}/llms-full.txt`,
       `${SITE_URL}/sitemap.xml`,
       `${SITE_URL}/api/mcp`,
+      // Generated from the live catalogue, served by the markdown route itself.
+      `${SITE_URL}/llm-pricing`,
     ]);
     const unknown = linked.filter((url) => !known.has(url));
     expect(unknown).toEqual([]);
