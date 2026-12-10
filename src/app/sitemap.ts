@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { blogPosts, changelogEntries } from "@/lib/content";
 import { codingAgentGuides } from "@/lib/coding-agent-guides";
+import { INTEGRATIONS_PATH, integrationGuides } from "@/lib/integration-guides";
 import { comparisons } from "@/lib/comparisons";
 
 const BASE_URL = "https://agentcost.tech";
@@ -75,5 +76,15 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.9,
   }));
 
-  return [...staticRoutes, ...blogRoutes, ...compareRoutes, ...guideRoutes];
+  const integrationRoutes: MetadataRoute.Sitemap = [
+    { url: `${BASE_URL}${INTEGRATIONS_PATH}`, changeFrequency: "monthly", priority: 0.8 },
+    ...integrationGuides.map((g) => ({
+      url: `${BASE_URL}${INTEGRATIONS_PATH}/${g.slug}`,
+      lastModified: g.verifiedOn,
+      changeFrequency: "monthly" as const,
+      priority: 0.8,
+    })),
+  ];
+
+  return [...staticRoutes, ...blogRoutes, ...compareRoutes, ...guideRoutes, ...integrationRoutes];
 }

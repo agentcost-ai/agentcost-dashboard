@@ -14,6 +14,7 @@ export const PUBLIC_ROUTES = [
   "/llm-pricing", // Per-model pricing pages, found through search.
   "/claude-code-cost-tracking", // Coding-agent guides, found through search.
   "/codex-cost-tracking",
+  "/integrations", // Framework integration pages, found through search.
   "/blog",
   "/changelog",
   "/compare", // Competitor comparison pages — these exist to be found by

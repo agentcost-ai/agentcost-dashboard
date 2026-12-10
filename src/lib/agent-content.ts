@@ -12,6 +12,7 @@
 
 import { handAuthoredPages } from "@/lib/agent-pages";
 import { codingAgentGuides } from "@/lib/coding-agent-guides";
+import { INTEGRATIONS_PATH, integrationGuides } from "@/lib/integration-guides";
 import { comparisons } from "@/lib/comparisons";
 import { blogPosts, changelogEntries } from "@/lib/content";
 import { API_URL, SITE_URL } from "@/lib/site";
@@ -216,6 +217,50 @@ function codingAgentGuidePages(): AgentPage[] {
   );
 }
 
+function integrationPages(): AgentPage[] {
+  const index = page(
+    INTEGRATIONS_PATH,
+    "AgentCost Integrations: Agent Frameworks and Coding Agents",
+    "Track LLM cost per agent and run in the OpenAI Agents SDK, LangGraph, the Vercel AI SDK, Claude Code and Codex, plus the OpenAI, Anthropic and Gemini SDKs directly.",
+    "Documentation",
+    [
+      ...integrationGuides.map((g) => `- [${g.framework}](${SITE_URL}${INTEGRATIONS_PATH}/${g.slug}) (${g.language}): ${g.description}`),
+      ...codingAgentGuides.map((g) => `- [${g.product}](${SITE_URL}/${g.slug}): ${g.description}`),
+      `- OpenAI, Anthropic, Gemini and LangChain directly: ${SITE_URL}/docs/sdk`,
+    ].join("\n"),
+  );
+  const guides = integrationGuides.map((g) =>
+    page(
+      `${INTEGRATIONS_PATH}/${g.slug}`,
+      g.title,
+      g.description,
+      "Documentation",
+      [
+        ...g.intro.flatMap((paragraph) => [paragraph, ""]),
+        "## Set it up",
+        "",
+        "```bash",
+        g.install,
+        "```",
+        "",
+        ...g.code.flatMap((c) => [`${c.title}:`, "", "```" + c.language, c.code, "```", ""]),
+        "## What is recorded",
+        "",
+        ...g.recorded.map((r) => `- ${r}`),
+        "",
+        "## Good to know",
+        "",
+        ...g.notes.flatMap((n) => [`### ${n.title}`, "", n.body, ""]),
+        "## FAQ",
+        "",
+        ...g.faqs.flatMap((faq) => [`### ${faq.q}`, "", faq.a, ""]),
+        `Verified against the SDK on ${g.verifiedOn}.`,
+      ].join("\n"),
+    ),
+  );
+  return [index, ...guides];
+}
+
 // --- Registry -----------------------------------------------------------------
 
 let cachedPages: AgentPage[] | null = null;
@@ -231,6 +276,7 @@ export function agentPages(): AgentPage[] {
       ...blogPages(),
       ...comparisonPages(),
       ...codingAgentGuidePages(),
+      ...integrationPages(),
     ];
   }
   return cachedPages;

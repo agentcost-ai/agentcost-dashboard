@@ -30,6 +30,7 @@ const columns = [
       { label: "LLM API Pricing", href: "/llm-pricing" },
       { label: "Claude Code Cost Tracking", href: "/claude-code-cost-tracking" },
       { label: "Codex Cost Tracking", href: "/codex-cost-tracking" },
+      { label: "Integrations", href: "/integrations" },
       { label: "MCP Server", href: "/docs/mcp" },
       // external: a raw file, not an app route — <Link> would try a client-side
       // navigation to a non-page and fall back to a hard load.
