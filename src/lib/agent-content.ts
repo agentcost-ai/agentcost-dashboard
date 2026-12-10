@@ -11,6 +11,7 @@
  */
 
 import { handAuthoredPages } from "@/lib/agent-pages";
+import { codingAgentGuides } from "@/lib/coding-agent-guides";
 import { comparisons } from "@/lib/comparisons";
 import { blogPosts, changelogEntries } from "@/lib/content";
 import { API_URL, SITE_URL } from "@/lib/site";
@@ -170,6 +171,51 @@ function comparisonPages(): AgentPage[] {
   );
 }
 
+/**
+ * The coding-agent guides. The live session-cost table is left out: it is
+ * priced from the catalogue at render time, and /llm-pricing carries the rates.
+ */
+function codingAgentGuidePages(): AgentPage[] {
+  return codingAgentGuides.map((guide) =>
+    page(
+      `/${guide.slug}`,
+      guide.title,
+      guide.description,
+      "Product",
+      [
+        ...guide.intro.flatMap((paragraph) => [paragraph, ""]),
+        "## Connect a machine",
+        "",
+        "```bash",
+        guide.connect,
+        "```",
+        "",
+        ...guide.connectNotes.map((note) => `- ${note}`),
+        "",
+        "## A whole team, with nothing installed",
+        "",
+        "```" + guide.otelLanguage,
+        guide.otel,
+        "```",
+        "",
+        guide.otelNote,
+        "",
+        `## Other ways to track ${guide.product} usage`,
+        "",
+        bulletTable(
+          ["Option", "What it gives you", "What it leaves out"],
+          guide.builtIn.map((b) => [b.option, b.gives, b.misses]),
+        ),
+        "",
+        "## FAQ",
+        "",
+        ...guide.faqs.flatMap((faq) => [`### ${faq.q}`, "", faq.a, ""]),
+        `Model prices: ${SITE_URL}/llm-pricing. Setup reference: ${SITE_URL}/docs/coding-agents.`,
+      ].join("\n"),
+    ),
+  );
+}
+
 // --- Registry -----------------------------------------------------------------
 
 let cachedPages: AgentPage[] | null = null;
@@ -184,6 +230,7 @@ export function agentPages(): AgentPage[] {
       changelogPage(),
       ...blogPages(),
       ...comparisonPages(),
+      ...codingAgentGuidePages(),
     ];
   }
   return cachedPages;

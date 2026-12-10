@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { blogPosts, changelogEntries } from "@/lib/content";
+import { codingAgentGuides } from "@/lib/coding-agent-guides";
 import { comparisons } from "@/lib/comparisons";
 
 const BASE_URL = "https://agentcost.tech";
@@ -67,5 +68,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.8,
   }));
 
-  return [...staticRoutes, ...blogRoutes, ...compareRoutes];
+  const guideRoutes: MetadataRoute.Sitemap = codingAgentGuides.map((g) => ({
+    url: `${BASE_URL}/${g.slug}`,
+    lastModified: g.verifiedOn,
+    changeFrequency: "monthly",
+    priority: 0.9,
+  }));
+
+  return [...staticRoutes, ...blogRoutes, ...compareRoutes, ...guideRoutes];
 }

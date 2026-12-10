@@ -390,6 +390,18 @@ OTEL_EXPORTER_OTLP_HEADERS="Authorization=Bearer sk_your_project_api_key"
 OTEL_RESOURCE_ATTRIBUTES="agentcost.billing=subscription"
 \`\`\`
 
+Codex reads it from \`~/.codex/config.toml\` (per user, or an admin-managed
+config), not from environment variables:
+
+\`\`\`toml
+[otel]
+exporter = { otlp-http = {
+  endpoint = "${API_URL}/v1/otlp/v1/logs",
+  protocol = "json",
+  headers = { "Authorization" = "Bearer sk_your_project_api_key" }
+}}
+\`\`\`
+
 Only the per-call usage records are read; the rest of the export is discarded
 unread. A machine that reports both ways is counted once. This path tracks
 only; enforcement needs the hook.

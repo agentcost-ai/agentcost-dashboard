@@ -39,7 +39,7 @@ export function HeroSection() {
       <div className="relative mx-auto w-full max-w-7xl px-5 text-center sm:px-6 lg:px-8">
         <motion.div {...rise(0)}>
           <Link
-            href="/docs/coding-agents"
+            href="/claude-code-cost-tracking"
             onClick={() => track("announcement_clicked", { feature: "coding_agents", location: "hero" })}
             className="group inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] py-1 pl-1 pr-3.5 text-[13px] text-neutral-300 transition-colors hover:border-white/20 hover:text-white"
           >

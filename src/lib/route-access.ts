@@ -12,6 +12,8 @@ export const PUBLIC_ROUTES = [
   "/pricing",
   "/ai-agent-cost-calculator", // Public tool, found through search.
   "/llm-pricing", // Per-model pricing pages, found through search.
+  "/claude-code-cost-tracking", // Coding-agent guides, found through search.
+  "/codex-cost-tracking",
   "/blog",
   "/changelog",
   "/compare", // Competitor comparison pages — these exist to be found by
