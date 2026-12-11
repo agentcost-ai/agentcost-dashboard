@@ -1,13 +1,23 @@
 """List every LLM model name in a codebase that has an announced retirement date.
 
-Usage: python check_retirements.py [path]   (defaults to the current folder)
-Dates come from AgentCost's public catalog (https://agentcost.tech). No key needed.
-Exits with status 1 when it finds anything, so it can fail a scheduled CI job.
-"""
-import json, os, re, sys, urllib.request
-from datetime import date
+Usage: python check_retirements.py [path] [--within DAYS]
+  path            folder to scan (default: the current folder)
+  --within DAYS   only report models already retired or retiring in the next
+                  DAYS days, so CI fails on what is urgent, not on everything
+                  with a date a year away
 
-ROOT = sys.argv[1] if len(sys.argv) > 1 else "."
+Dates come from AgentCost's public catalog (https://agentcost.tech). No key needed.
+Exits with status 1 when it reports anything, so it can fail a CI job.
+"""
+import argparse, json, os, re, sys, urllib.request
+from datetime import date, timedelta
+
+parser = argparse.ArgumentParser(description="Find retiring LLM model names in a codebase.")
+parser.add_argument("path", nargs="?", default=".")
+parser.add_argument("--within", type=int, metavar="DAYS",
+                    help="only report models retired or retiring within DAYS days")
+args = parser.parse_args()
+ROOT = args.path
 EXTS = {".py", ".ts", ".tsx", ".js", ".mjs", ".json", ".yaml", ".yml", ".toml", ".env", ".md"}
 
 
@@ -19,7 +29,12 @@ SKIP = {"node_modules", ".git", ".venv", "venv", "dist", "build", ".next", "__py
 
 req = urllib.request.Request("https://api.agentcost.tech/v1/pricing", headers={"User-Agent": "retirement-check"})
 catalog = json.load(urllib.request.urlopen(req, timeout=30))["pricing"]
-retiring = {name: m["deprecation_date"] for name, m in catalog.items() if m.get("deprecation_date")}
+cutoff = (date.today() + timedelta(days=args.within)).isoformat() if args.within is not None else None
+retiring = {
+    name: m["deprecation_date"]
+    for name, m in catalog.items()
+    if m.get("deprecation_date") and (cutoff is None or m["deprecation_date"] <= cutoff)
+}
 
 # Longest names first, so a "-mini" variant wins over its base name.
 names = sorted(retiring, key=len, reverse=True)
@@ -42,7 +57,7 @@ for folder, dirs, files in os.walk(ROOT):
                 hits.setdefault(m.group(1), []).append(f"{path}:{n}")
 
 if not hits:
-    print("No retiring model names found.")
+    print("No retiring model names found" + (f" (next {args.within} days)." if cutoff else "."))
 for model in sorted(hits, key=lambda k: retiring[k]):
     when = retiring[model]
     status = "ALREADY RETIRED" if when < today else f"retires {when}"
