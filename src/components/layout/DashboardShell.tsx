@@ -8,6 +8,10 @@ import { Sidebar } from "@/components/layout/Sidebar";
 import { NotificationBell } from "@/components/layout/NotificationBell";
 import { DemoExperience } from "@/components/demo/DemoExperience";
 import { VerifyEmailBanner } from "@/components/dashboard/VerifyEmailBanner";
+import {
+  EmailConfirmationGate,
+  useConfirmationRequired,
+} from "@/components/dashboard/EmailConfirmationGate";
 import { ActiveProjectProvider } from "@/contexts/ActiveProjectContext";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -19,6 +23,7 @@ export function DashboardShell({
   const { isLoading, isAuthenticated, isDemo } = useAuth();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const pathname = usePathname();
+  const mustConfirmEmail = useConfirmationRequired();
 
   // Close the mobile drawer whenever the route changes. Adjusting during
   // render (React's "storing information from previous renders" pattern)
@@ -45,6 +50,17 @@ export function DashboardShell({
       <div className="min-h-screen bg-[#0d0d0f] flex items-center justify-center">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-sky-500"></div>
       </div>
+    );
+  }
+
+  // Past the confirmation deadline set by the admin policy: the API refuses
+  // dashboard requests until the address is confirmed, so show the one thing
+  // that resolves it instead of a dashboard full of failed loads.
+  if (mustConfirmEmail) {
+    return (
+      <main className="min-h-screen bg-[#0d0d0f] px-4 sm:px-6">
+        <EmailConfirmationGate />
+      </main>
     );
   }
 

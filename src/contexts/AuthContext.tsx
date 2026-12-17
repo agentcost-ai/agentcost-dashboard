@@ -25,6 +25,10 @@ interface User {
   is_active: boolean;
   created_at: string;
   last_login_at: string | null;
+  /** Set while the admin's confirmation policy gives this account a deadline. */
+  verification_deadline?: string | null;
+  /** True once that deadline has passed: the dashboard asks to confirm. */
+  verification_required?: boolean;
 }
 
 // Synthetic user for demo mode — no token, no backend session.

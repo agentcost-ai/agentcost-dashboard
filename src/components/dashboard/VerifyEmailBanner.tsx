@@ -63,6 +63,15 @@ export function VerifyEmailBanner() {
   };
   const note = status[resendState];
 
+  // Present while AgentCost's confirmation policy gives this account a
+  // deadline. Formatted in the reader's own locale and time zone.
+  const deadline = user.verification_deadline
+    ? new Date(user.verification_deadline).toLocaleDateString(undefined, {
+        month: "long",
+        day: "numeric",
+      })
+    : null;
+
   return (
     <div
       role="status"
@@ -73,10 +82,16 @@ export function VerifyEmailBanner() {
         className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400"
       />
       <p className="min-w-0 flex-1 text-[13px] leading-relaxed text-neutral-400">
-        <span className="text-neutral-200">Confirm your email address.</span>{" "}
+        <span className="text-neutral-200">
+          {deadline
+            ? `Please confirm your email address by ${deadline}.`
+            : "Confirm your email address."}
+        </span>{" "}
         We sent a link to{" "}
         <span className="break-all text-neutral-200">{user.email}</span>.
-        Confirming lets you join projects your team invites you to.
+        {deadline
+          ? " After that date, we'll ask you to confirm before you continue to the dashboard."
+          : " Confirming lets you join projects your team invites you to."}
       </p>
       <div className="flex items-center gap-3">
         {note ? (

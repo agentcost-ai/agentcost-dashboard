@@ -31,6 +31,7 @@ export const PUBLIC_ROUTES = [
   "/terms",
   "/privacy",
   "/alerts", // Price-alert confirm / unsubscribe links, opened from an email.
+  "/email-preferences", // Unsubscribe link in product emails; works signed out.
 ];
 
 /**
