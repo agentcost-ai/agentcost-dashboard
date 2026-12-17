@@ -3,147 +3,238 @@
 import { useEffect, useRef, useState, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { CheckCircle, XCircle, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { api } from "@/lib/api";
 import { track } from "@/lib/analytics";
+
+type Status = "verifying" | "confirmed" | "already" | "failed";
+type ResendState = "idle" | "sending" | "sent" | "limited" | "error";
+
+// How long the confirmation stays on screen before moving on. Long enough to
+// read one line, short enough that nobody reaches for the button.
+const CONTINUE_AFTER_MS = 1800;
 
 function VerifyEmailContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { token: sessionToken, isLoading: authLoading, refreshUser } = useAuth();
+  const {
+    user,
+    token: sessionToken,
+    isLoading: authLoading,
+    refreshUser,
+  } = useAuth();
   const token = searchParams.get("token");
 
-  const [status, setStatus] = useState<"loading" | "success" | "error">(
-    "loading",
-  );
-  const [message, setMessage] = useState("");
-  // Verification tokens are single-use — never let a re-render (or the auth
+  const [status, setStatus] = useState<Status>("verifying");
+  const [invitations, setInvitations] = useState(0);
+  const [resend, setResend] = useState<ResendState>("idle");
+  // Verification tokens are single-use: never let a re-render (or the auth
   // state resolving) trigger a second POST with the same token.
-  const verified = useRef(false);
-  // Users register signed-in now, so most verification clicks happen with a
-  // live session — those go straight back to the dashboard, no re-login.
+  const started = useRef(false);
   const hasSession = !!sessionToken;
 
+  // Where "continue" leads: invitations are the usual reason someone was
+  // asked to confirm, so a waiting one takes priority over the dashboard.
+  const next = !hasSession
+    ? "/auth/login?verified=true"
+    : invitations > 0
+      ? "/settings/team"
+      : "/dashboard";
+
   useEffect(() => {
-    // Wait for the stored session to load so we know where to send the user.
-    if (authLoading || verified.current) return;
+    // Wait for the stored session so we know where to send the user.
+    if (authLoading || started.current) return;
+    started.current = true;
+
+    // Captured before the request: a used link opened by someone already
+    // confirmed is not a failure worth alarming them about.
+    const alreadyConfirmed = user?.email_verified === true;
 
     if (!token) {
-      setStatus("error");
-      setMessage("Invalid verification link. No token provided.");
+      setStatus(alreadyConfirmed ? "already" : "failed");
       return;
     }
-    verified.current = true;
 
-    const verifyEmail = async () => {
+    const run = async () => {
+      let ok = false;
       try {
         const response = await fetch(
           `${process.env.NEXT_PUBLIC_API_URL}/v1/auth/verify-email`,
           {
             method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ token }),
           },
         );
-
-        if (response.ok) {
-          setStatus("success");
-          setMessage("Your email has been verified successfully.");
-          track("email_verified");
-
-          if (sessionToken) {
-            // Sync the cached user (email_verified flag) so the dashboard
-            // banner disappears, then continue without a forced re-login.
-            await refreshUser();
-            router.push("/dashboard");
-          } else {
-            // No session on this browser — redirect to login after 3 seconds
-            setTimeout(() => {
-              router.push("/auth/login?verified=true");
-            }, 3000);
-          }
-        } else {
-          const data = await response.json();
-          setStatus("error");
-          setMessage(
-            data.detail || "Verification failed. The link may have expired.",
-          );
-        }
+        ok = response.ok;
       } catch {
-        setStatus("error");
-        setMessage("Something went wrong. Please try again later.");
+        ok = false;
       }
+
+      if (!ok) {
+        setStatus(alreadyConfirmed ? "already" : "failed");
+        return;
+      }
+
+      track("email_verified");
+      let waiting = 0;
+      if (sessionToken) {
+        // Sync the cached user so the dashboard notice disappears, and look
+        // for invitations the user can now accept.
+        await refreshUser();
+        try {
+          waiting = (await api.getPendingInvitations()).length;
+        } catch {
+          waiting = 0;
+        }
+      }
+      setInvitations(waiting);
+      setStatus("confirmed");
     };
 
-    verifyEmail();
-    // refreshUser deliberately omitted (stable enough here); the ref guard
-    // above makes re-runs a no-op anyway.
+    run();
+    // refreshUser and user are read once by design; the ref guard above makes
+    // re-runs a no-op anyway.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token, router, authLoading, sessionToken]);
+  }, [token, authLoading, sessionToken]);
+
+  // Move on by itself after a successful confirmation, unless there are
+  // invitations: those deserve a deliberate click, not a page that vanishes.
+  useEffect(() => {
+    if (status !== "confirmed" || invitations > 0) return;
+    const timer = setTimeout(() => router.push(next), CONTINUE_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [status, invitations, next, router]);
+
+  const handleResend = async () => {
+    if (!user?.email || resend === "sending") return;
+    setResend("sending");
+    try {
+      await api.resendVerification(user.email);
+      setResend("sent");
+    } catch (err) {
+      const limited = err instanceof Error && err.message.includes(" 429 ");
+      setResend(limited ? "limited" : "error");
+    }
+  };
+
+  const primary =
+    "flex w-full items-center justify-center rounded-xl bg-white py-3 text-sm font-medium text-neutral-900 transition-colors hover:bg-neutral-100 disabled:cursor-not-allowed disabled:bg-white/40";
+  const secondary =
+    "flex w-full items-center justify-center rounded-xl border border-neutral-800 py-3 text-sm font-medium text-neutral-300 transition-colors hover:border-neutral-700 hover:text-white";
 
   return (
-    <div className="w-full max-w-sm px-4 py-8 text-center">
-      {status === "loading" && (
+    <div className="w-full max-w-sm px-4 py-8" aria-live="polite">
+      <p className="mb-3 font-mono text-xs uppercase tracking-[0.14em] text-neutral-500">
+        Email confirmation
+      </p>
+
+      {status === "verifying" && (
         <>
-          <div className="w-16 h-16 bg-white/10 rounded-full flex items-center justify-center mx-auto mb-6 ring-4 ring-white/20">
-            <Loader2 className="w-8 h-8 text-white animate-spin" />
-          </div>
-          <h1 className="text-2xl font-semibold text-white mb-2">
-            Verifying your email
+          <h1 className="text-2xl font-semibold text-white">
+            Confirming your address
           </h1>
-          <p className="text-neutral-400">
-            Please wait while we verify your email address...
+          <p className="mt-3 flex items-center gap-2 text-sm text-neutral-400">
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+            This only takes a moment.
           </p>
         </>
       )}
 
-      {status === "success" && (
+      {status === "confirmed" && (
         <>
-          <div className="w-16 h-16 bg-emerald-500/10 rounded-full flex items-center justify-center mx-auto mb-6 ring-4 ring-emerald-500/20">
-            <CheckCircle className="w-8 h-8 text-emerald-500" />
-          </div>
-          <h1 className="text-2xl font-semibold text-white mb-2">
-            Email Verified
+          <h1 className="text-2xl font-semibold text-white">
+            Your email is confirmed
           </h1>
-          <p className="text-neutral-400 mb-6 wrap-break-word">{message}</p>
-          <p className="text-neutral-500 text-sm mb-6">
-            {hasSession
-              ? "Taking you to your dashboard..."
-              : "Redirecting you to login..."}
-          </p>
-          <Link
-            href={hasSession ? "/dashboard" : "/auth/login"}
-            className="inline-flex items-center justify-center bg-white hover:bg-neutral-100 text-neutral-900 font-medium py-3 px-8 rounded-xl transition-colors shadow-lg shadow-white/10"
-          >
-            {hasSession ? "Go to Dashboard" : "Continue to Login"}
-          </Link>
+          {invitations > 0 ? (
+            <>
+              <p className="mt-3 text-sm leading-relaxed text-neutral-400">
+                {invitations === 1
+                  ? "A project invitation is waiting for you."
+                  : `${invitations} project invitations are waiting for you.`}{" "}
+                You can accept now.
+              </p>
+              <div className="mt-8 space-y-3">
+                <Link href="/settings/team" className={primary}>
+                  Review {invitations === 1 ? "invitation" : "invitations"}
+                </Link>
+                <Link href="/dashboard" className={secondary}>
+                  Go to dashboard
+                </Link>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="mt-3 text-sm leading-relaxed text-neutral-400">
+                {hasSession
+                  ? "Taking you back to your dashboard."
+                  : "Sign in to continue."}
+              </p>
+              <div className="mt-8">
+                <Link href={next} className={primary}>
+                  {hasSession ? "Continue" : "Sign in"}
+                </Link>
+              </div>
+            </>
+          )}
         </>
       )}
 
-      {status === "error" && (
+      {status === "already" && (
         <>
-          <div className="w-16 h-16 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-6 ring-4 ring-red-500/20">
-            <XCircle className="w-8 h-8 text-red-500" />
-          </div>
-          <h1 className="text-2xl font-semibold text-white mb-2">
-            Verification Failed
+          <h1 className="text-2xl font-semibold text-white">
+            Already confirmed
           </h1>
-          <p className="text-neutral-400 mb-6 wrap-break-word">{message}</p>
-          <div className="space-y-3">
-            <Link
-              href="/auth/login"
-              className="block w-full bg-white hover:bg-neutral-100 text-neutral-900 font-medium py-3 px-6 rounded-xl transition-colors shadow-lg shadow-white/10"
-            >
-              Go to Login
+          <p className="mt-3 text-sm leading-relaxed text-neutral-400">
+            Your email address was confirmed earlier, so this link is no
+            longer needed.
+          </p>
+          <div className="mt-8">
+            <Link href="/dashboard" className={primary}>
+              Go to dashboard
             </Link>
-            <Link
-              href="/auth/register"
-              className="block w-full bg-transparent border border-neutral-700 hover:border-neutral-600 text-neutral-300 font-medium py-3 px-6 rounded-xl transition-colors"
-            >
-              Create New Account
-            </Link>
+          </div>
+        </>
+      )}
+
+      {status === "failed" && (
+        <>
+          <h1 className="text-2xl font-semibold text-white">
+            This link no longer works
+          </h1>
+          <p className="mt-3 text-sm leading-relaxed text-neutral-400">
+            Confirmation links work once, and only the most recent one is
+            valid. {hasSession ? "Request a new link below." : "Sign in and we'll send you a new one."}
+          </p>
+
+          <div className="mt-8 space-y-3">
+            {hasSession && user?.email ? (
+              <>
+                <button
+                  type="button"
+                  onClick={handleResend}
+                  disabled={resend !== "idle" && resend !== "error"}
+                  className={primary}
+                >
+                  {resend === "sending" ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                  ) : resend === "sent" || resend === "limited" ? (
+                    "Link sent"
+                  ) : (
+                    "Send a new link"
+                  )}
+                </button>
+                <ResendNote state={resend} email={user.email} />
+                <Link href="/dashboard" className={secondary}>
+                  Go to dashboard
+                </Link>
+              </>
+            ) : (
+              <Link href="/auth/login" className={primary}>
+                Sign in
+              </Link>
+            )}
           </div>
         </>
       )}
@@ -151,12 +242,40 @@ function VerifyEmailContent() {
   );
 }
 
+function ResendNote({ state, email }: { state: ResendState; email: string }) {
+  if (state === "sent") {
+    return (
+      <p className="text-center text-sm text-neutral-400">
+        Sent to <span className="break-all text-white">{email}</span>. It
+        should arrive within a minute.
+      </p>
+    );
+  }
+  if (state === "limited") {
+    return (
+      <p className="text-center text-sm text-neutral-400">
+        We&apos;ve already sent several links to{" "}
+        <span className="break-all text-white">{email}</span>. Use the newest
+        one, or try again in an hour.
+      </p>
+    );
+  }
+  if (state === "error") {
+    return (
+      <p className="text-center text-sm text-red-400">
+        We couldn&apos;t send the link. Please try again.
+      </p>
+    );
+  }
+  return null;
+}
+
 export default function VerifyEmailPage() {
   return (
     <Suspense
       fallback={
         <div className="flex items-center justify-center">
-          <Loader2 className="w-8 h-8 text-white animate-spin" />
+          <Loader2 className="h-6 w-6 animate-spin text-neutral-500" />
         </div>
       }
     >

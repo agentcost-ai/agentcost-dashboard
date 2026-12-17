@@ -10,6 +10,7 @@ import {
 } from "@/lib/api";
 import { parseApiError } from "@/lib/utils";
 import { useActiveProject } from "@/contexts/ActiveProjectContext";
+import { useAuth } from "@/contexts/AuthContext";
 import {
   Users,
   UserPlus,
@@ -211,6 +212,10 @@ export default function TeamPage() {
 
   const [staleConfig, setStaleConfig] = useState(false);
   const { activeProject } = useActiveProject();
+  const { user } = useAuth();
+  // The API refuses invitation responses from an unconfirmed address (anyone
+  // can register an invitee's email), so say why up front, not after a click.
+  const mustConfirmEmail = user?.email_verified === false;
 
   const fetchData = useCallback(async () => {
     try {
@@ -516,6 +521,16 @@ export default function TeamPage() {
               <p className="text-sm text-neutral-400">
                 You have been invited to join the following projects
               </p>
+              {mustConfirmEmail && (
+                <p className="mt-3 border-l-2 border-amber-500/60 pl-3 text-sm leading-relaxed text-neutral-300">
+                  Confirm your email address to respond. Invitations are
+                  addressed to{" "}
+                  <span className="break-all text-white">{user?.email}</span>,
+                  so we need to know it&apos;s yours before giving you access.
+                  Use the link we sent, or resend it from the notice at the
+                  top of the page.
+                </p>
+              )}
               <div className="mt-4 space-y-3">
                 {pendingInvitations.map((inv) => (
                   <div
@@ -537,14 +552,16 @@ export default function TeamPage() {
                     <div className="flex gap-2">
                       <button
                         onClick={() => handleAcceptInvitation(inv.project_id)}
-                        className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm"
+                        disabled={mustConfirmEmail}
+                        className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm disabled:cursor-not-allowed disabled:bg-neutral-800 disabled:text-neutral-500"
                       >
                         <Check size={14} />
                         Accept
                       </button>
                       <button
                         onClick={() => handleDeclineInvitation(inv.project_id)}
-                        className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-neutral-700 hover:bg-neutral-600 text-white text-sm"
+                        disabled={mustConfirmEmail}
+                        className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-neutral-700 hover:bg-neutral-600 text-white text-sm disabled:cursor-not-allowed disabled:bg-neutral-800 disabled:text-neutral-500"
                       >
                         <X size={14} />
                         Decline

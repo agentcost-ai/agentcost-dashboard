@@ -1,18 +1,22 @@
 "use client";
 
 import { useState } from "react";
-import { MailWarning, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { api } from "@/lib/api";
 
 const DISMISS_KEY = "agentcost_verify_banner_dismissed";
 
+type ResendState = "idle" | "sending" | "sent" | "limited" | "error";
+
 /**
- * Slim dismissible reminder shown across all dashboard pages while the
- * signed-in user's email is unverified. Replaces the old hard verification
- * gate: users can use the product immediately and verify when convenient.
+ * Dismissible reminder shown across dashboard pages while the signed-in
+ * user's email is unverified. Unverified users keep full use of their own
+ * projects; verification is what lets them act on anything addressed to
+ * their email, such as team invitations. The copy says so, so the request
+ * reads as a reason rather than a chore.
  *
- * Mounted once in the dashboard layout. Dismissal is session-scoped.
+ * Mounted once in the dashboard shell. Dismissal lasts for the session.
  */
 export function VerifyEmailBanner() {
   const { user, token } = useAuth();
@@ -23,9 +27,7 @@ export function VerifyEmailBanner() {
       typeof window !== "undefined" &&
       sessionStorage.getItem(DISMISS_KEY) === "true",
   );
-  const [resendState, setResendState] = useState<
-    "idle" | "sending" | "sent" | "error"
-  >("idle");
+  const [resendState, setResendState] = useState<ResendState>("idle");
 
   // Real session only (the demo's synthetic user has no token) and only while
   // the backend explicitly reports the email as unverified.
@@ -39,8 +41,10 @@ export function VerifyEmailBanner() {
     try {
       await api.resendVerification(user.email);
       setResendState("sent");
-    } catch {
-      setResendState("error");
+    } catch (err) {
+      // The API allows three links per address per hour.
+      const limited = err instanceof Error && err.message.includes(" 429 ");
+      setResendState(limited ? "limited" : "error");
     }
   };
 
@@ -49,36 +53,52 @@ export function VerifyEmailBanner() {
     setDismissed(true);
   };
 
+  const status: Partial<Record<ResendState, { text: string; tone: string }>> = {
+    sent: { text: "New link sent", tone: "text-emerald-400" },
+    limited: {
+      text: "Link already sent. Check your inbox, or try again in an hour",
+      tone: "text-neutral-400",
+    },
+    error: { text: "Couldn't send. Try again", tone: "text-red-400" },
+  };
+  const note = status[resendState];
+
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-amber-700/40 bg-amber-950/30 px-4 py-2.5 print:hidden">
-      <MailWarning size={16} className="shrink-0 text-amber-400" />
-      <p className="min-w-0 flex-1 text-[13px] text-amber-200/90">
-        Verify your email — we sent a link to{" "}
-        <span className="font-medium text-white break-all">{user.email}</span>.
+    <div
+      role="status"
+      className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-neutral-800 bg-neutral-900/60 px-4 py-2.5 print:hidden"
+    >
+      <span
+        aria-hidden
+        className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400"
+      />
+      <p className="min-w-0 flex-1 text-[13px] leading-relaxed text-neutral-400">
+        <span className="text-neutral-200">Confirm your email address.</span>{" "}
+        We sent a link to{" "}
+        <span className="break-all text-neutral-200">{user.email}</span>.
+        Confirming lets you join projects your team invites you to.
       </p>
-      <div className="flex items-center gap-2">
-        {resendState === "sent" ? (
-          <span className="text-[13px] text-emerald-400">Sent — check your inbox</span>
-        ) : (
+      <div className="flex items-center gap-3">
+        {note ? (
+          <span className={`text-[13px] ${note.tone}`}>{note.text}</span>
+        ) : null}
+        {resendState !== "sent" && resendState !== "limited" && (
           <button
             type="button"
             onClick={handleResend}
             disabled={resendState === "sending"}
-            className="rounded-md border border-amber-600/40 px-2.5 py-1 text-[13px] font-medium text-amber-300 hover:bg-amber-900/40 hover:text-amber-100 transition-colors disabled:opacity-50"
+            className="text-[13px] font-medium text-white underline decoration-neutral-600 underline-offset-4 transition-colors hover:decoration-white disabled:opacity-50"
           >
-            {resendState === "sending" ? "Sending..." : "Resend"}
+            {resendState === "sending" ? "Sending…" : "Resend link"}
           </button>
-        )}
-        {resendState === "error" && (
-          <span className="text-[12px] text-red-400">Failed — try again</span>
         )}
         <button
           type="button"
           onClick={handleDismiss}
           aria-label="Dismiss"
-          className="p-1 text-amber-400/70 hover:text-white transition-colors"
+          className="rounded p-1 text-neutral-500 transition-colors hover:text-white"
         >
-          <X size={15} />
+          <X size={14} />
         </button>
       </div>
     </div>
