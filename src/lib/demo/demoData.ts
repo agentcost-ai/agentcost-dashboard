@@ -514,21 +514,24 @@ export function demoOptimizationSuggestions(): OptimizationSuggestion[] {
 
 export function demoOptimizationSummary(): OptimizationSummary {
   const suggestions = demoOptimizationSuggestions();
-  const totalSavings = suggestions.reduce(
-    (s, x) => s + (x.estimated_savings_monthly ?? 0),
-    0,
-  );
+  // The classifier's full replacement ceiling overlaps its model switch.
+  const savings = suggestions
+    .filter(s => !s.metrics?.savings_is_ceiling)
+    .map(s => ({ title: s.title, type: s.type, savings: s.estimated_savings_monthly ?? 0 }))
+    .sort((a, b) => b.savings - a.savings);
+  const totalSavings = savings.reduce((sum, s) => sum + s.savings, 0);
   const spend = demoOverview("30d").total_cost;
   const byType: Record<string, { count: number; savings: number }> = {};
   for (const s of suggestions) {
     byType[s.type] = byType[s.type] ?? { count: 0, savings: 0 };
     byType[s.type].count += 1;
-    byType[s.type].savings = round2(
-      byType[s.type].savings + (s.estimated_savings_monthly ?? 0),
-    );
+  }
+  for (const s of savings) {
+    byType[s.type].savings = round2(byType[s.type].savings + s.savings);
   }
   return {
     total_potential_savings_monthly: round2(totalSavings),
+    savings_breakdown: savings,
     total_potential_savings_percent: round2((100 * totalSavings) / spend),
     current_monthly_spend: spend,
     suggestion_count: suggestions.length,
@@ -980,7 +983,7 @@ export function demoExecutiveReport(opts: {
     total_potential_savings_percent: optSummary.total_potential_savings_percent,
     suggestion_count: optSummary.suggestion_count,
     high_priority_count: optSummary.high_priority_count,
-    top_suggestions: optSummary.suggestions.slice(0, 3),
+    top_suggestions: optSummary.suggestions.filter(s => !s.metrics?.savings_is_ceiling).slice(0, 3),
   };
 
   return {

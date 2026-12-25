@@ -12,6 +12,7 @@ export interface AnalyticsOverview {
   total_cost: number;
   /** The part of total_cost covered by a flat plan. Absent on an older backend. */
   subscription_cost?: number;
+  unpriced_calls?: number;
   total_calls: number;
   total_tokens: number;
   total_input_tokens: number;
@@ -580,6 +581,9 @@ export interface Event {
   output_tokens: number;
   total_tokens: number;
   cost: number;
+  cost_source?: string | null;
+  billing?: string | null;
+  extra_data?: { usage_source?: string } | null;
   latency_ms: number;
   timestamp: string;
   success: boolean;
@@ -640,6 +644,7 @@ export interface OptimizationSuggestion {
 }
 
 export interface OptimizationSummary {
+  savings_breakdown?: { title: string; type: string; savings: number }[];
   total_potential_savings_monthly: number;
   total_potential_savings_percent: number;
   current_monthly_spend?: number;

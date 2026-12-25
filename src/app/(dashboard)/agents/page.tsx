@@ -237,9 +237,9 @@ export default function AgentsPage() {
             sub: totals.change !== null ? "vs the previous window" : "no previous window",
           },
           {
-            label: "Wasted",
+            label: "Potential waste",
             value: formatCurrency(totals.wasted),
-            sub: `repeats and failed calls · ${totals.wastedShare.toFixed(1)}%`,
+            sub: `successful repeats and failures · ${totals.wastedShare.toFixed(1)}%`,
           },
           {
             label: "Cost / run",

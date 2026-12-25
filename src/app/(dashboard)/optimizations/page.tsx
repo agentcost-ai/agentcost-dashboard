@@ -251,7 +251,7 @@ function OptimizationCard({
             {showMonetary && (
               <div>
                 <span className="text-[11px] uppercase tracking-[0.1em] text-neutral-500">
-                  Est. Monthly Savings
+                  {suggestion.metrics?.savings_is_ceiling ? "Monthly cost ceiling" : "Est. monthly savings"}
                 </span>
                 <p className="mt-0.5 text-[1.6rem] font-light leading-tight tracking-tight text-white">
                   <Money value={estimatedMonthlySavings ?? 0} />
@@ -658,16 +658,18 @@ export default function OptimizationsPage() {
   const lowPriority = suggestions.filter((s) => s.priority === "low");
 
   const monthlySpend = summary?.current_monthly_spend || 0;
-  const slices = suggestions
-    .filter((s) => (s.estimated_savings_monthly ?? 0) > 0)
-    .sort((a, b) => (b.estimated_savings_monthly ?? 0) - (a.estimated_savings_monthly ?? 0))
-    .slice(0, 8)
-    .map((s, i) => ({
-      key: `${s.type}-${s.agent_name}-${s.title}`,
-      title: s.title,
-      savings: s.estimated_savings_monthly ?? 0,
-      color: seriesColor(i),
-    }));
+  // Only the server knows which alternatives contributed to the total.
+  const breakdown = summary?.savings_breakdown ?? [];
+  const visible = breakdown.slice(0, 8).map(({ title, savings }) => ({ title, savings }));
+  if (breakdown.length > 8) {
+    visible.push({ title: "Other changes", savings: breakdown.slice(8).reduce((n, s) => n + s.savings, 0) });
+  }
+  const slices = visible.map((s, i) => ({
+    key: `${i}-${s.title}`,
+    title: s.title,
+    savings: s.savings,
+    color: seriesColor(i),
+  }));
   const slicesTotal = slices.reduce((sum, s) => sum + s.savings, 0);
 
   return (
@@ -730,7 +732,7 @@ export default function OptimizationsPage() {
           <section className={cn(SURFACE, "p-5 sm:p-7")}>
             <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
               <div>
-                <Eyebrow>Recoverable each month</Eyebrow>
+                <Eyebrow>Estimated monthly savings</Eyebrow>
                 <div className="mt-2.5 flex flex-wrap items-end gap-x-4 gap-y-2">
                   <Money
                     value={summary.total_potential_savings_monthly || 0}
@@ -839,8 +841,8 @@ export default function OptimizationsPage() {
               <p className="mt-2 text-[13px] text-neutral-300">a month, down from {usd(monthlySpend)}</p>
             )}
             <p className="mt-4 max-w-[34ch] text-[13.5px] leading-relaxed text-neutral-400">
-              If every suggestion below is applied. Each one is an estimate
-              from your own usage, and you decide which to take.
+              Estimates use metered spend. Overlapping options count once.
+              Classifier cost ceilings are excluded until a replacement is priced.
             </p>
             <div className="mt-auto space-y-2.5 pt-10">
               <a

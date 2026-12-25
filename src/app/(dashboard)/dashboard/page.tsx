@@ -463,6 +463,14 @@ export default function DashboardPage() {
                 )}
               </div>
 
+              {!!overview.unpriced_calls && (
+                <p className="mt-3 text-sm text-amber-300">
+                  Incomplete total. {formatNumber(overview.unpriced_calls)} of {formatNumber(overview.total_calls)} calls
+                  {" "}had no price.{" "}
+                  <Link href="/events" className="underline underline-offset-2">Review events</Link>
+                </p>
+              )}
+
               {/* With plan usage in the window, every figure says which money it is. */}
               {spend!.plan > 0 && (
                 <dl className="mt-4 grid max-w-xl grid-cols-1 gap-x-6 gap-y-1.5 text-[12.5px] sm:grid-cols-[auto_1fr]">

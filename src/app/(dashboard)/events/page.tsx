@@ -324,7 +324,22 @@ export default function EventsPage() {
                       </div>
                     </TableCell>
                     <TableCell className="text-right font-mono text-emerald-400">
-                      {formatCurrency(event.cost)}
+                      {event.cost_source === "unpriced" ? (
+                        <span className="text-amber-300">Unpriced</span>
+                      ) : event.extra_data?.usage_source === "missing" && !event.cost ? (
+                        <span className="text-amber-300">Usage missing</span>
+                      ) : (
+                        <>
+                          {formatCurrency(event.cost)}
+                          <span className="block text-xs text-neutral-400">
+                            {event.billing === "subscription" ? "Plan value" :
+                              event.cost_source === "database-fuzzy" ? "Similar model" :
+                              event.extra_data?.usage_source === "estimated" ? "Estimated usage" :
+                              event.cost_source === "client-sdk" && event.cost > 0 ? "SDK estimate" :
+                              event.cost_source === "database-exact" ? "Catalog rate" : null}
+                          </span>
+                        </>
+                      )}
                     </TableCell>
                     <TableCell className="text-right font-mono">
                       {formatLatency(event.latency_ms)}
