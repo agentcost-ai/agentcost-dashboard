@@ -250,10 +250,16 @@ try {
           <code>tool()</code>. The Vercel AI SDK middleware and{" "}
           <code>agentcostCallbacks()</code> for LangChain.js can stop a call but not switch
           it; a switch there becomes a warning, and LangChain logs the refusal once before
-          rethrowing it. Cost per run and the budget are judged from prices that come with
-          the limits: what the run has recorded, plus an estimate for the next call (its
-          output at <code>max_tokens</code>, or 500). Turn it off with{" "}
+          rethrowing it. Run limits use recorded costs and an estimate for the next
+          call at its output limit or 500 tokens. Models without policy prices cannot
+          be estimated locally. Turn limits off with{" "}
           <code>init({"{"} limits: false {"}"})</code>.
+        </p>
+        <p>
+          Calls can proceed before the first policy arrives. The project cap checks
+          recorded spend, so concurrent requests or other processes may exceed it
+          before the next refresh. Once exhausted, only the budget fallback can
+          authorize a model switch. Clients unable to switch stop at the cap.
         </p>
       </Section>
 

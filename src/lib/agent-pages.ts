@@ -42,7 +42,7 @@ pip install agentcost
 
 \`\`\`python
 import agentcost
-agentcost.init(api_key="sk_your_project_key")
+agentcost.track_costs.init(api_key="sk_your_project_key", project_id="your_project_uuid")
 \`\`\`
 
 On Node.js, the TypeScript SDK wraps each client once
@@ -140,7 +140,7 @@ pip install agentcost
 
 \`\`\`python
 import agentcost
-agentcost.init(api_key="sk_your_project_key")
+agentcost.track_costs.init(api_key="sk_your_project_key", project_id="your_project_uuid")
 \`\`\`
 
 That is the whole integration. The SDK monkey-patches the provider clients, so

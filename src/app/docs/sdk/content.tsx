@@ -463,9 +463,15 @@ except LimitReached as e:
             />
             <p>
               Turn it off with <code>track_costs.init(..., limits=False)</code>. It is off in
-              local mode. Without a current policy (never fetched, or older than a day) calls
-              are allowed, unless the project is set to fail closed. LangChain calls can be
-              stopped but not switched; a switch there becomes a warning.
+              local mode. A new process can use a cached policy. Until it learns its first
+              policy, calls are allowed. After 24 hours without a refresh, the last known
+              fail mode determines whether calls proceed.
+            </p>
+            <p>
+              The monthly cap checks recorded spend. Concurrent requests and other processes
+              may spend more before the next refresh. Only a budget fallback can authorize
+              a switch once the cap is reached. A client that cannot switch models, such
+              as LangChain, stops at the cap even if an ordinary model switch would warn.
             </p>
           </Section>
 
