@@ -58,16 +58,27 @@ function VerifyEmailContent() {
 
     const run = async () => {
       let ok = false;
+      let setPasswordToken: string | null = null;
       try {
+        // The session tells the server this browser created the account. Without
+        // it, whoever chose the password may not own the inbox, so the server
+        // clears it and returns a token for the owner to choose a new one.
         const response = await fetch(
           `${process.env.NEXT_PUBLIC_API_URL}/v1/auth/verify-email`,
           {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+              "Content-Type": "application/json",
+              ...(sessionToken ? { Authorization: `Bearer ${sessionToken}` } : {}),
+            },
             body: JSON.stringify({ token }),
           },
         );
         ok = response.ok;
+        if (ok) {
+          const body = await response.json().catch(() => null);
+          setPasswordToken = body?.set_password_token ?? null;
+        }
       } catch {
         ok = false;
       }
@@ -78,6 +89,12 @@ function VerifyEmailContent() {
       }
 
       track("email_verified");
+      if (setPasswordToken) {
+        router.replace(
+          `/auth/reset-password?token=${encodeURIComponent(setPasswordToken)}&confirmed=1`,
+        );
+        return;
+      }
       let waiting = 0;
       if (sessionToken) {
         // Sync the cached user so the dashboard notice disappears, and look

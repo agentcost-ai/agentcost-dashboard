@@ -19,6 +19,7 @@ import {
 import { parseApiError } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { Checkbox, GitHubSignInButton } from "@/components/auth/AuthComponents";
+import { Turnstile, TURNSTILE_SITE_KEY } from "@/components/auth/Turnstile";
 import { trackDemo } from "@/lib/demo/demo";
 import { track } from "@/lib/analytics";
 
@@ -83,6 +84,10 @@ export default function RegisterPage() {
   const googleButtonRef = useRef<HTMLDivElement>(null);
 
   const [acceptPolicies, setAcceptPolicies] = useState(false);
+  const [botToken, setBotToken] = useState<string | null>(null);
+  // Turnstile tokens are single-use: remount the widget after a failed submit.
+  const [botWidget, setBotWidget] = useState(0);
+  const botCheckPending = !!TURNSTILE_SITE_KEY && !botToken;
   const [policyVersions, setPolicyVersions] = useState({
     terms: "1.0",
     privacy: "1.0",
@@ -203,6 +208,7 @@ export default function RegisterPage() {
         accept_privacy: acceptPolicies,
         terms_version: policyVersions.terms,
         privacy_version: policyVersions.privacy,
+        turnstile_token: botToken ?? undefined,
       });
 
       // Attribute the conversion if this visitor came through the demo
@@ -216,6 +222,10 @@ export default function RegisterPage() {
     } catch (err) {
       setError(parseApiError(err));
       setIsLoading(false);
+      if (TURNSTILE_SITE_KEY) {
+        setBotToken(null);
+        setBotWidget((n) => n + 1);
+      }
     }
   };
 
@@ -481,10 +491,12 @@ export default function RegisterPage() {
           </label>
         </div>
 
+        <Turnstile key={botWidget} onToken={setBotToken} />
+
         {/* Submit */}
         <button
           type="submit"
-          disabled={isLoading || !allRequirementsMet || !acceptPolicies}
+          disabled={isLoading || !allRequirementsMet || !acceptPolicies || botCheckPending}
           className="group w-full bg-white hover:bg-neutral-100 disabled:bg-white/30 disabled:cursor-not-allowed text-[#0a0a0b] font-semibold py-3 rounded-xl transition-all duration-200 flex items-center justify-center gap-2 shadow-[0_1px_20px_rgba(255,255,255,0.06)]"
         >
           {isLoading ? (

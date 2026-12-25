@@ -24,6 +24,7 @@ export const PUBLIC_ROUTES = [
   "/auth/forgot-password",
   "/auth/reset-password",
   "/auth/verify-email",
+  "/auth/cancel-signup",
   "/auth/accept-policies",
   "/docs",
   "/about", // Trust-anchor pages — strangers and AI agents check these before

@@ -29,6 +29,8 @@ const passwordRequirements: PasswordRequirement[] = [
 function ResetPasswordForm() {
   const searchParams = useSearchParams();
   const token = searchParams.get("token");
+  // Arrived from an email confirmation opened outside the account's session.
+  const confirmed = searchParams.get("confirmed") === "1";
 
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -108,11 +110,12 @@ function ResetPasswordForm() {
           <Check className="w-8 h-8 text-emerald-500" />
         </div>
         <h1 className="text-2xl font-semibold text-white mb-2">
-          Password reset successful
+          {confirmed ? "Your account is ready" : "Password reset successful"}
         </h1>
         <p className="text-neutral-400 mb-8">
-          Your password has been reset. You can now log in with your new
-          password.
+          {confirmed
+            ? "Your email is confirmed and your password is set. Sign in to continue."
+            : "Your password has been reset. You can now log in with your new password."}
         </p>
         <Link
           href="/auth/login?password_reset=true"
@@ -129,10 +132,12 @@ function ResetPasswordForm() {
       {/* Header */}
       <div className="text-center mb-8">
         <h1 className="text-2xl font-semibold text-white mb-2">
-          Reset your password
+          {confirmed ? "Email confirmed" : "Reset your password"}
         </h1>
         <p className="text-neutral-400 text-sm">
-          Create a new secure password for your account
+          {confirmed
+            ? "Choose a password to finish. For your security, any password set before you confirmed has been removed, and other sessions were signed out."
+            : "Create a new secure password for your account"}
         </p>
       </div>
 
@@ -262,6 +267,8 @@ function ResetPasswordForm() {
               <Loader2 className="w-5 h-5 animate-spin" />
               Resetting...
             </>
+          ) : confirmed ? (
+            "Set password"
           ) : (
             "Reset Password"
           )}

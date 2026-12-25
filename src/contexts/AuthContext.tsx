@@ -89,6 +89,8 @@ export interface RegisterPayload {
   accept_privacy: boolean;
   terms_version: string;
   privacy_version: string;
+  /** Cloudflare Turnstile token, when bot protection is configured. */
+  turnstile_token?: string;
 }
 
 export interface RegisterResult {
