@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 export default function PrivacyPolicyPage() {
-  const lastUpdated = "January 30, 2026";
+  const lastUpdated = "January 1, 2027";
 
   return (
     <div className="min-h-screen bg-[#0a0a0b]">
@@ -45,7 +45,7 @@ export default function PrivacyPolicyPage() {
             <p className="text-neutral-400 text-base">
               Last updated: {lastUpdated}
             </p>
-            <p className="text-neutral-400 text-base mt-2">Version 1.0</p>
+            <p className="text-neutral-400 text-base mt-2">Version 1.1</p>
           </div>
 
           {/* Introduction */}
@@ -97,7 +97,10 @@ export default function PrivacyPolicyPage() {
                   </li>
                   <li className="flex items-start gap-3">
                     <span className="w-1.5 h-1.5 rounded-full bg-white mt-2.5 shrink-0" />
-                    <span>Display name (optional)</span>
+                    <span>
+                      Name (optional) and profile picture. If you sign in with
+                      Google or GitHub, we receive these from that account
+                    </span>
                   </li>
                   <li className="flex items-start gap-3">
                     <span className="w-1.5 h-1.5 rounded-full bg-white mt-2.5 shrink-0" />
@@ -138,6 +141,35 @@ export default function PrivacyPolicyPage() {
 
               <div className="mb-6">
                 <h3 className="text-lg font-medium text-white mb-3">
+                  Dashboard Activity and Preferences
+                </h3>
+                <ul className="space-y-2">
+                  <li className="flex items-start gap-3">
+                    <span className="w-1.5 h-1.5 rounded-full bg-white mt-2.5 shrink-0" />
+                    <span>
+                      When you last opened each project, so the dashboard can show
+                      what changed since then
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <span className="w-1.5 h-1.5 rounded-full bg-white mt-2.5 shrink-0" />
+                    <span>
+                      The agents you follow, and the layout and time range you
+                      choose
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <span className="w-1.5 h-1.5 rounded-full bg-white mt-2.5 shrink-0" />
+                    <span>
+                      Which developer names in a project&apos;s usage data are yours,
+                      if you tell us
+                    </span>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="mb-6">
+                <h3 className="text-lg font-medium text-white mb-3">
                   Technical Information
                 </h3>
                 <ul className="space-y-2">
@@ -156,6 +188,13 @@ export default function PrivacyPolicyPage() {
                   <li className="flex items-start gap-3">
                     <span className="w-1.5 h-1.5 rounded-full bg-white mt-2.5 shrink-0" />
                     <span>Session information for authentication</span>
+                  </li>
+                  <li className="flex items-start gap-3">
+                    <span className="w-1.5 h-1.5 rounded-full bg-white mt-2.5 shrink-0" />
+                    <span>
+                      Security records, such as failed or blocked sign-ins, with the
+                      email address, IP address and browser used
+                    </span>
                   </li>
                 </ul>
               </div>
@@ -209,9 +248,9 @@ export default function PrivacyPolicyPage() {
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 mt-2.5 shrink-0" />
                     <span>
                       <strong className="text-white">
-                        Personal information beyond email
+                        Contact and payment details beyond email
                       </strong>{" "}
-                      — We do not collect names, addresses, phone numbers, or
+                      — We do not collect postal addresses, phone numbers, or
                       payment information
                     </span>
                   </li>
@@ -237,6 +276,16 @@ export default function PrivacyPolicyPage() {
                       Provide cost tracking analytics
                     </strong>{" "}
                     — Calculate and display your AI usage costs and patterns
+                  </span>
+                </li>
+                <li className="flex items-start gap-3">
+                  <span className="w-1.5 h-1.5 rounded-full bg-white mt-2.5 shrink-0" />
+                  <span>
+                    <strong className="text-white">
+                      Personalize your dashboard
+                    </strong>{" "}
+                    — Show what changed since your last visit, your own usage, and
+                    the agents you follow
                   </span>
                 </li>
                 <li className="flex items-start gap-3">
@@ -454,6 +503,11 @@ export default function PrivacyPolicyPage() {
                 Upon account deletion, we will delete or anonymize your personal
                 data within 30 days, except where we are required to retain
                 certain information for legal or legitimate business purposes.
+              </p>
+              <p>
+                Your dashboard activity and preferences are deleted with your
+                account. Security records are kept for 180 days, even if the
+                account is deleted sooner, so that we can investigate abuse.
               </p>
             </div>
           </section>
