@@ -1,12 +1,74 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, Copy } from "lucide-react";
 import { track } from "@/lib/analytics";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
+
+// ";" rather than "&&", which Windows PowerShell 5.1 rejects.
+const TRY_COMMAND = "pip install agentcost; agentcost pr";
+
+/* What the pill announces. The shutdown leads until the day itself; the page
+   is prerendered, so the visitor's own clock decides, not the build's. */
+const SHUTDOWN_DAY = Date.UTC(2027, 0, 15);
+const ANNOUNCEMENTS = {
+  shutdown: {
+    feature: "gpt_4o_shutdown",
+    href: "/gpt-4o-shutdown",
+    tag: "Jan 14",
+    short: "GPT-4o leaves the API",
+    long: "GPT-4o and GPT-4.1 leave OpenAI's API. Check your code",
+  },
+  pr: {
+    feature: "pr_cost",
+    href: "/ai-cost-per-pull-request",
+    tag: "New",
+    short: "AI cost on every PR",
+    long: "See what each pull request cost in AI",
+  },
+} as const;
+
+const noSubscription = () => () => {};
+
+function TryCommand() {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(TRY_COMMAND);
+      setCopied(true);
+      track("sdk_install_started", { location: "hero_pr" });
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // Clipboard refused (permissions, insecure context): the text is selectable.
+    }
+  };
+  return (
+    <div className="mt-7 flex flex-col items-center gap-2.5">
+      <p className="text-[13px] text-neutral-500">
+        Or see what your last branch cost in Claude Code and Codex, without an account:
+      </p>
+      <button
+        type="button"
+        onClick={copy}
+        aria-label={copied ? "Copied" : `Copy: ${TRY_COMMAND}`}
+        className="group inline-flex max-w-full items-center gap-3 rounded-full border border-white/10 bg-black/40 py-2 pl-4 pr-3 font-mono text-[11px] text-neutral-200 transition-colors hover:border-white/25 sm:text-[13px]"
+      >
+        <span className="overflow-x-auto whitespace-nowrap [scrollbar-width:none]">
+          <span className="select-none text-neutral-600">$ </span>
+          {TRY_COMMAND}
+        </span>
+        {copied ? (
+          <Check className="size-3.5 shrink-0 text-emerald-400" aria-hidden />
+        ) : (
+          <Copy className="size-3.5 shrink-0 text-neutral-500 group-hover:text-neutral-300" aria-hidden />
+        )}
+      </button>
+    </div>
+  );
+}
 
 /* ─────────────────────────────────────────────
    Hero. The headline asks; the product answers.
@@ -17,6 +79,11 @@ const EASE = [0.22, 1, 0.36, 1] as const;
    ───────────────────────────────────────────── */
 export function HeroSection() {
   const reduced = useReducedMotion();
+  const news = useSyncExternalStore(
+    noSubscription,
+    () => (Date.now() < SHUTDOWN_DAY ? ANNOUNCEMENTS.shutdown : ANNOUNCEMENTS.pr),
+    () => ANNOUNCEMENTS.pr,
+  );
   const stage = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: stage, offset: ["start end", "start 0.2"] });
   const rotateX = useTransform(scrollYProgress, [0, 1], [reduced ? 0 : 24, 0]);
@@ -39,13 +106,13 @@ export function HeroSection() {
       <div className="relative mx-auto w-full max-w-7xl px-5 text-center sm:px-6 lg:px-8">
         <motion.div {...rise(0)}>
           <Link
-            href="/claude-code-cost-tracking"
-            onClick={() => track("announcement_clicked", { feature: "coding_agents", location: "hero" })}
+            href={news.href}
+            onClick={() => track("announcement_clicked", { feature: news.feature, location: "hero" })}
             className="group inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] py-1 pl-1 pr-3.5 text-[13px] text-neutral-300 transition-colors hover:border-white/20 hover:text-white"
           >
-            <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-medium text-ink">New</span>
-            <span className="sm:hidden">Claude Code &amp; Codex tracking</span>
-            <span className="hidden sm:inline">Claude Code and Codex, with guardrails that block</span>
+            <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-medium text-ink">{news.tag}</span>
+            <span className="sm:hidden">{news.short}</span>
+            <span className="hidden sm:inline">{news.long}</span>
             <ArrowRight className="size-3 transition-transform group-hover:translate-x-0.5" aria-hidden />
           </Link>
         </motion.div>
@@ -58,16 +125,6 @@ export function HeroSection() {
             Which agent did it?
           </motion.span>
         </h1>
-
-        {/* h2, not p: the only heading on the site carrying the brand name,
-            so it has to stay in the document outline. */}
-        <motion.h2
-          {...rise(0.28, 10)}
-          className="mx-auto mt-7 max-w-[44ch] text-[16px] font-normal leading-7 text-neutral-400 sm:text-[18px]"
-        >
-          AgentCost is open-source LLM cost tracking: every call traced to the
-          agent that made it. Python and TypeScript, 3,500+ models, MIT licensed.
-        </motion.h2>
 
         <motion.div {...rise(0.36, 10)} className="mt-10 flex flex-wrap items-center justify-center gap-3">
           <Link
@@ -84,6 +141,10 @@ export function HeroSection() {
             Open the live demo
             <ArrowUpRight className="size-3.5 transition-transform group-hover:-translate-y-px group-hover:translate-x-px" aria-hidden />
           </Link>
+        </motion.div>
+
+        <motion.div {...rise(0.42, 10)}>
+          <TryCommand />
         </motion.div>
       </div>
 

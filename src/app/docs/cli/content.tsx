@@ -6,6 +6,7 @@ import { Check } from "lucide-react";
 import { PageHeader, Section, CodeBlock } from "@/components/docs/primitives";
 
 const COMMANDS: Array<[string, string]> = [
+  ["agentcost pr", "What the current branch's pull request cost in Claude Code and Codex usage, from the logs on this machine. No account; sends nothing. --post puts it on the pull request through the GitHub CLI, and --auto on keeps it current in this repository."],
   ["agentcost analyze <path>", "Estimate what an agent will cost before deploying it. Offline; sends nothing."],
   ["agentcost sync --dry-run", "Show what coding-agent usage would be sent. Needs no API key; sends nothing."],
   ["agentcost connect <agent>", "Track claude-code, codex or antigravity on this machine: imports 30 days, then syncs after every turn. Add --enforce to block calls that break the project's guardrails or budget, and --session-names to list sessions by their chat title."],
@@ -18,7 +19,7 @@ const FLAGS: Array<{ flag: string; value: string; note: string }> = [
   {
     flag: "--model",
     value: "string",
-    note: "Model to price against. Default gpt-4o. Also selects the context window used to judge oversized files.",
+    note: "Model to price against. Default gpt-5.5. Also selects the context window used to judge oversized files.",
   },
   {
     flag: "--events",
@@ -139,8 +140,10 @@ export default function CliDocsContent() {
 
           <Section id="commands" title="All commands">
             <p>
-              <code>analyze</code>, the subject of this page, runs offline. The
-              other four track Claude Code, Codex and Antigravity sessions and
+              <code>analyze</code>, the subject of this page, runs offline.{" "}
+              <code>pr</code> needs no account and is covered in{" "}
+              <Link href="/ai-cost-per-pull-request">AI cost per pull request</Link>. The
+              rest track Claude Code, Codex and Antigravity sessions and
               do send usage to AgentCost; they are covered in{" "}
               <Link href="/docs/coding-agents">Coding agents</Link>.
             </p>
@@ -167,7 +170,7 @@ export default function CliDocsContent() {
               single call — the fixed toll your agent pays before it does any
               work.
             </p>
-            <CodeBlock code={`agentcost analyze ./agent --model gpt-4o`} />
+            <CodeBlock code={`agentcost analyze ./agent --model gpt-5.5`} />
             <p>
               By default it reads{" "}
               <code>
@@ -230,8 +233,8 @@ json.dump(track_costs.get_local_events(), open("run.json", "w"))`}
               code={`AgentCost pre-deployment analysis
 ==================================
 
-Prompt and skill files  (gpt-4o)
-  3 file(s), 8,163 tokens, $0.020407 per call just to send them
+Prompt and skill files  (gpt-5.5)
+  3 file(s), 8,163 tokens, $0.040815 per call just to send them
        7,201 tok   5.6% ctx  system.md
          481 tok   0.4% ctx  skills/escalate.md
          481 tok   0.4% ctx  skills/refund.md

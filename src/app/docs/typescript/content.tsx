@@ -33,7 +33,7 @@ agentcost.init();
 const client = agentcost.instrumentOpenAI(new OpenAI());
 
 await client.chat.completions.create({
-  model: "gpt-4o",
+  model: "gpt-5.5",
   messages: [{ role: "user", content: "Hello!" }],
 });`}
         />
@@ -99,7 +99,7 @@ const ai = agentcost.instrumentGoogleGenAI(new GoogleGenAI({ apiKey }));`}
           <CodeBlock
             language="typescript"
             code={`import { ChatOpenAI } from "@langchain/openai";
-const model = new ChatOpenAI({ model: "gpt-4o", callbacks: [agentcost.agentcostCallbacks()] });`}
+const model = new ChatOpenAI({ model: "gpt-5.5", callbacks: [agentcost.agentcostCallbacks()] });`}
           />
           <p>
             Works with any LangChain chat model. Do not also instrument the
@@ -113,7 +113,7 @@ const model = new ChatOpenAI({ model: "gpt-4o", callbacks: [agentcost.agentcostC
             code={`import { wrapLanguageModel, generateText } from "ai";
 import { openai } from "@ai-sdk/openai";
 
-const model = wrapLanguageModel({ model: openai("gpt-4o"), middleware: agentcost.agentcostMiddleware() });
+const model = wrapLanguageModel({ model: openai("gpt-5.5"), middleware: agentcost.agentcostMiddleware() });
 await generateText({ model, prompt: "Hello!" });`}
           />
           <p>
@@ -238,7 +238,7 @@ await agentcost.metadata({ customer_id: "c_42" }, () => client.chat.completions.
           code={`import { LimitReached } from "@agentcost/sdk";
 
 try {
-  await client.chat.completions.create({ model: "gpt-4o", messages });
+  await client.chat.completions.create({ model: "gpt-5.5", messages });
 } catch (err) {
   if (err instanceof LimitReached) {
     // err.rule: paused | model | budget | run_cost | tool | read_only | tool_calls

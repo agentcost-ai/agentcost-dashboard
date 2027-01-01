@@ -648,7 +648,7 @@ curl -H "Authorization: Bearer your_jwt_token" \\
     "events": [
       {
         "agent_name": "my-first-agent",
-        "model": "gpt-4o-mini",
+        "model": "gpt-6-luna",
         "input_tokens": 150,
         "output_tokens": 80,
         "latency_ms": 1234,
@@ -683,7 +683,7 @@ curl -H "Authorization: Bearer your_jwt_token" \\
   "events": [
     {
       "agent_name": "router-agent",
-      "model": "gpt-4o",
+      "model": "gpt-5.5",
       "input_tokens": 1500,
       "output_tokens": 80,
       "cached_tokens": 1200,
@@ -957,8 +957,8 @@ OTEL_RESOURCE_ATTRIBUTES="agentcost.billing=subscription"`}
     "previous_cost": 150.45,
     "cost_change_percent": 10.0,
     "models": [
-      { "model": "gpt-4o", "calls": 17301, "cost": 158.88, "cached_share": 18.0 },
-      { "model": "gpt-4o-mini", "calls": 1711, "cost": 6.62, "cached_share": null }
+      { "model": "gpt-5.5", "calls": 17301, "cost": 158.88, "cached_share": 18.0 },
+      { "model": "gpt-6-luna", "calls": 1711, "cost": 6.62, "cached_share": null }
     ],
     "runs": 4321,
     "cost_per_run": 0.0383,
@@ -1010,7 +1010,7 @@ OTEL_RESOURCE_ATTRIBUTES="agentcost.billing=subscription"`}
     {
       "step_name": "search_docs",
       "tool": true,
-      "models": ["gpt-4o"],
+      "models": ["gpt-5.5"],
       "runs": 4321,
       "calls": 12032,
       "calls_per_run": 2.78,
@@ -1021,7 +1021,7 @@ OTEL_RESOURCE_ATTRIBUTES="agentcost.billing=subscription"`}
       "success_rate": 98.8
     }
   ],
-  "by_model": [{ "key": "gpt-4o", "total_calls": 17301, "total_tokens": 38400000, "total_cost": 158.88, "avg_latency_ms": 950, "success_rate": 98.8 }],
+  "by_model": [{ "key": "gpt-5.5", "total_calls": 17301, "total_tokens": 38400000, "total_cost": 158.88, "avg_latency_ms": 950, "success_rate": 98.8 }],
   "by_tool": [], "by_user": [], "by_session": [], "by_workflow": [],
   "distribution": { "runs": 4321, "p50": 0.031, "p95": 0.079, "tail_share_percent": 15.0, "...": "see /workflows/distribution" },
   "tail_cost": 24.49,
@@ -1281,7 +1281,7 @@ OTEL_RESOURCE_ATTRIBUTES="agentcost.billing=subscription"`}
     "trace_id": "9f2c41a0b7d3e5f1",
     "workflow": "support-triage",
     "step_name": "search_docs",
-    "model": "gpt-4o",
+    "model": "gpt-5.5",
     "occurrences": 4,
     "spend": 0.0435,
     "wasted_cost": 0.0326,
@@ -1422,7 +1422,7 @@ OTEL_RESOURCE_ATTRIBUTES="agentcost.billing=subscription"`}
       "tool_name": null,
       "step_index": 0,
       "depth": 1,
-      "model": "gpt-4o",
+      "model": "gpt-5.5",
       "cost": 0.00082,
       "latency_ms": 340,
       "success": true
@@ -1559,12 +1559,12 @@ OTEL_RESOURCE_ATTRIBUTES="agentcost.billing=subscription"`}
       "tracked_tool_calls": 120,
       "runs_seen": 0,
       "observed_tools": ["send_email"],
-      "observed_models": ["gpt-4o"],
+      "observed_models": ["gpt-5.5"],
       "tool_usage": [
         { "tool_name": "send_email", "calls": 120, "last_seen": "2026-09-01T18:44:03Z", "access": "write", "breach_kind": "write_in_readonly" }
       ],
       "model_usage": [
-        { "model": "gpt-4o", "calls": 15000, "cost": 4.33, "permitted": true }
+        { "model": "gpt-5.5", "calls": 15000, "cost": 4.33, "permitted": true }
       ],
       "run_stats": null,
       "breach_series": [

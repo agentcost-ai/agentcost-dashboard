@@ -16,6 +16,7 @@ import {
 import { formatNumber, formatCurrency, parseApiError, cn } from "@/lib/utils";
 import { useActiveProject } from "@/contexts/ActiveProjectContext";
 import { useApiConfiguration, OnboardingScreen, LoadingSpinner } from "@/hooks/useApiConfiguration";
+import { usePageRange } from "@/contexts/PersonalContext";
 import { AgentList } from "@/components/guardrails/AgentList";
 import { RuleEditor, type EditorSeed } from "@/components/guardrails/RuleEditor";
 import { breachTotals, outcomeFor, payloadFrom, plural, protectionOf, reachOf } from "@/components/guardrails/shared";
@@ -59,7 +60,7 @@ type Pending = { kind: "pause" | "resume" | "enforce"; agent: AgentCompliance };
 export default function GuardrailsPage() {
   const { isConfigured } = useApiConfiguration();
   const { activeProject } = useActiveProject();
-  const [timeRange, setTimeRange] = useState("7d");
+  const [timeRange, setTimeRange] = usePageRange();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<GuardrailComplianceResponse | null>(null);

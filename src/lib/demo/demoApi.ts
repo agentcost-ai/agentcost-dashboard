@@ -37,6 +37,14 @@ import {
   demoLimitDecisions,
 } from "./demoData";
 import { demoAgentSummaries, demoAgentDetail } from "./demoAgents";
+import {
+  demoBrief,
+  demoCaughtUp,
+  demoMyUsage,
+  demoPersonalState,
+  demoUpdatePreferences,
+  demoUpdateProject,
+} from "./demoPersonal";
 
 export const DEMO_SIGNUP_PROMPT_EVENT = "demo-signup-prompt";
 
@@ -129,6 +137,19 @@ export async function resolveDemoRequest<T>(
     const proposed = JSON.parse(String(options.body || "{}")) as { agent_name?: string };
     const agent = demoGuardrailCompliance("7d").agents.find((a) => a.agent_name === proposed.agent_name);
     return (agent ?? null) as T;
+  }
+
+  // Personal choices work here and last for the tab: trying them is the point.
+  if (path === "/v1/personal/preferences" && method === "PATCH") {
+    return demoUpdatePreferences(JSON.parse(String(options.body || "{}"))) as T;
+  }
+  const personal = path.match(/^\/v1\/personal\/projects\/[^/]+(?:\/([a-z-]+))?$/);
+  if (personal) {
+    if (method === "PATCH") return demoUpdateProject(JSON.parse(String(options.body || "{}"))) as T;
+    if (personal[1] === "visit") return demoPersonalState() as T;
+    if (personal[1] === "caught-up") return demoCaughtUp() as T;
+    if (personal[1] === "brief") return demoBrief() as T;
+    if (personal[1] === "me") return demoMyUsage(param(endpoint, "range") ?? "7d") as T;
   }
 
   // ── Everything else mutating → conversion prompt ──

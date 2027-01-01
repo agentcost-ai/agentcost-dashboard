@@ -10,6 +10,7 @@
  *                                            demo_optimizations | ...)
  *   signup_started          { method }    — registration form submitted
  *   signup_completed        { method }    — account created (email|google|github)
+ *   signup_bot_check_blocked              — bot check could not load on the sign-up form
  *   login_completed         { method }    — successful sign-in (email|google|github)
  *   email_verified                        — verification link succeeded
  *   onboarding_viewed                     — get-started screen shown
@@ -37,6 +38,10 @@
  *   try_agent_model         { model }     — model picked in the "Try it" estimator
  *   integration_stack_selected { stack }  — How it works stack switch (python|typescript|coding)
  *   price_watch_requested   { models }    — price-alert signup submitted (model count)
+ *   personalize_focus       { focus }     — what the Overview shows first (bill|agents|mine)
+ *   agent_followed / agent_unfollowed     — star beside an agent
+ *   identity_set            { count }     — "which of these is you" answered (labels picked)
+ *   brief_caught_up                       — "Caught up" pressed on the Overview
  */
 
 declare global {

@@ -239,7 +239,7 @@ ${SITE_URL}/api/openapi.yaml).
 ## Estimate a call before you make it
 
 \`\`\`bash
-curl -X POST ${SITE_URL}/api/v1/estimate -H "Content-Type: application/json" -d '{"model": "gpt-4o", "input_tokens": 12000, "output_tokens": 800}'
+curl -X POST ${SITE_URL}/api/v1/estimate -H "Content-Type: application/json" -d '{"model": "gpt-5.5", "input_tokens": 12000, "output_tokens": 800}'
 \`\`\`
 
 Returns the input, output and total cost in USD, the rates used, and the
@@ -293,15 +293,77 @@ Full flag reference, output formats, CI usage and the privacy note (analysis is
 local; source is not uploaded) are at ${SITE_URL}/docs/cli.
 
 Run \`agentcost\` with no arguments for every command. The others track coding
-agents and do send usage:
+agents. \`agentcost pr\` needs no account and sends nothing; the rest send usage:
 
 | Command | Purpose |
 |---|---|
+| \`agentcost pr\` | What the current branch's pull request cost in Claude Code and Codex usage. \`--post\` puts it on the pull request, \`--auto on\` keeps it current. |
 | \`agentcost sync --dry-run\` | Show what coding-agent usage would be sent. No key, nothing sent. |
 | \`agentcost connect <agent>\` | Track \`claude-code\`, \`codex\` or \`antigravity\` on this machine. \`--enforce\` also blocks calls that break the project's guardrails or budget. |
 | \`agentcost status\` | What is connected, whether hooks are in place, what is waiting. |
 | \`agentcost sync\` | Send what is new now. The hook does this after every turn. |
 | \`agentcost disconnect <agent>\` | Remove the hook. Data already sent stays. |`,
+  },
+
+  {
+    route: "/ai-cost-per-pull-request",
+    title: "AI Cost per Pull Request for Claude Code and Codex",
+    description:
+      "One command adds up the Claude Code and Codex calls behind a branch and puts the total on its pull request. No account, no server.",
+    section: "Product",
+    body: `\`agentcost pr\` shows what one pull request cost in coding-agent usage. It reads
+the session logs Claude Code and Codex already keep on the machine, so it needs
+no account and sends nothing to AgentCost.
+
+\`\`\`bash
+pip install agentcost
+agentcost pr            # print the cost of the branch checked out here
+agentcost pr --post     # put it on the pull request, as one comment (uses the gh CLI)
+agentcost pr --auto on  # keep that comment current in this repository
+agentcost pr --json     # the figures, for a script
+\`\`\`
+
+What counts: calls made inside the repository while the branch was checked out,
+according to git's own record of checkouts, plus the planning just before it in
+the same session (since the last commit on the base branch, at most a day back),
+which is also shown separately. Each call counts once. Costs are at API list
+prices; on a subscription they show what the usage is worth, not a bill.
+
+The comment holds totals per model. Prompts, replies, file names, folder names
+and session titles are never included.`,
+  },
+
+  {
+    route: "/gpt-4o-shutdown",
+    title: "GPT-4o and GPT-4.1 API Shutdown on January 14, 2027",
+    description:
+      "Which models OpenAI turns off, how to find them in a codebase, and what breaks when only the model name changes.",
+    section: "Product",
+    body: `OpenAI turns off these models in its API on January 14, 2027 and recommends
+\`gpt-6-luna\` for all of them: \`gpt-4o\`, \`gpt-4o-mini\`, \`gpt-4.1\`,
+\`gpt-4.1-mini\` and their dated snapshots. Calls fail after that date. Source:
+https://developers.openai.com/api/docs/deprecations
+
+Find every use in a codebase (standard-library Python, no key, code stays local):
+
+\`\`\`bash
+curl -O ${SITE_URL}/check_retirements.py
+python check_retirements.py . --within 30
+\`\`\`
+
+Renaming the model is not enough, because \`gpt-6-luna\` is a reasoning model:
+
+- Its default reasoning effort is medium, and reasoning is billed as output.
+- Chat Completions supports function calling on it only with
+  \`reasoning_effort: "none"\`. Otherwise use the Responses API.
+- With reasoning on, sending \`temperature\` or \`top_p\` can return a 400 error.
+- Reasoning tokens count towards the output limit, so a small limit can cut the
+  answer off.
+
+On December 28, 2026 we read 99 of the 100 most-starred AI repositories on
+GitHub: 66 still named one of these models outside tests, docs and examples, and
+14 used one by default. The list, with links to the code, is at
+${SITE_URL}/gpt-4o-shutdown.`,
   },
 
   {
@@ -435,7 +497,7 @@ To read it programmatically — which is what you want if you are an agent:
 
 \`\`\`bash
 curl ${SITE_URL}/api/v1/pricing
-curl ${SITE_URL}/api/v1/pricing/gpt-4o
+curl ${SITE_URL}/api/v1/pricing/gpt-5.5
 curl ${SITE_URL}/api/v1/pricing/deprecations
 \`\`\`
 

@@ -7,7 +7,8 @@ Usage: python check_retirements.py [path] [--within DAYS]
                   with a date a year away
 
 Dates come from AgentCost's public catalog (https://agentcost.tech). No key needed.
-Exits with status 1 when it reports anything, so it can fail a CI job.
+Exits with status 1 when it reports anything, so it can fail a CI job. Inside
+GitHub Actions it also marks each line on the pull request.
 """
 import argparse, json, os, re, sys, urllib.request
 from datetime import date, timedelta
@@ -66,5 +67,16 @@ for model in sorted(hits, key=lambda k: retiring[k]):
         print(f"    {loc}")
     if len(hits[model]) > 5:
         print(f"    ...and {len(hits[model]) - 5} more")
+
+if os.environ.get("GITHUB_ACTIONS") == "true":
+    # GitHub shows at most 10 of these per step, so the most urgent go first.
+    for model in sorted(hits, key=lambda k: retiring[k]):
+        for loc in hits[model]:
+            path, line = loc.rsplit(":", 1)
+            path = os.path.relpath(path).replace(os.sep, "/")
+            for raw, escaped in (("%", "%25"), ("\r", "%0D"), ("\n", "%0A"), (":", "%3A"), (",", "%2C")):
+                path = path.replace(raw, escaped)
+            verb = "was retired" if retiring[model] < today else "retires"
+            print(f"::error file={path},line={line},title=Retiring model::{model} {verb} {retiring[model]}")
 
 sys.exit(1 if hits else 0)

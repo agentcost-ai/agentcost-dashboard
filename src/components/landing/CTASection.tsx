@@ -73,7 +73,8 @@ type State =
   | { kind: "sent"; email: string }
   | { kind: "error"; message: string };
 
-function WatchForm({ models }: { models: string[] }) {
+/** `alone`: outside the homepage's closing card, where "Not yet?" answers nothing. */
+export function WatchForm({ models, alone = false }: { models: string[]; alone?: boolean }) {
   const [picked, setPicked] = useState<string[]>(() => DEFAULT_PICKS.filter((m) => models.includes(m)));
   const [email, setEmail] = useState("");
   const [state, setState] = useState<State>({ kind: "idle" });
@@ -101,11 +102,18 @@ function WatchForm({ models }: { models: string[] }) {
   };
 
   return (
-    <div className="relative m-3 flex flex-col rounded-[24px] border border-white/8 bg-[#0a0a0b] p-7 text-white sm:m-4 sm:p-10">
-      <span className="inline-flex w-fit items-center rounded-full border border-white/10 px-3.5 py-1 text-[12.5px] text-neutral-400">
-        Not yet?
-      </span>
-      <h3 className="font-display mt-7 text-[2rem] font-medium leading-[1.04] tracking-[-0.035em] sm:text-[2.4rem]">
+    <div
+      className={cn(
+        "relative flex flex-col rounded-[24px] border border-white/8 bg-[#0a0a0b] p-7 text-white sm:p-10",
+        !alone && "m-3 sm:m-4",
+      )}
+    >
+      {!alone && (
+        <span className="mb-7 inline-flex w-fit items-center rounded-full border border-white/10 px-3.5 py-1 text-[12.5px] text-neutral-400">
+          Not yet?
+        </span>
+      )}
+      <h3 className="font-display text-[2rem] font-medium leading-[1.04] tracking-[-0.035em] sm:text-[2.4rem]">
         Watch the models you pay for.
       </h3>
       <p className="mt-4 text-[15px] leading-6 text-neutral-400">

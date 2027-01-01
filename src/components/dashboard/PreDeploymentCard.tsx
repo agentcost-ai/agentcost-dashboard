@@ -6,7 +6,7 @@ import { Copy, Check, TerminalSquare, ShieldCheck } from "lucide-react";
 
 const INSTALL = "pip install agentcost";
 
-const ANALYZE = `agentcost analyze ./agent --model gpt-4o --runs-per-day 2000`;
+const ANALYZE = `agentcost analyze ./agent --model gpt-5.5 --runs-per-day 2000`;
 
 const RECORD = `import json
 from agentcost import track_costs

@@ -118,7 +118,7 @@ export const TOOLS: McpTool[] = [
     title: "Get pricing for one model",
     description:
       "Look up the per-1,000-token rates for a single named model. Resolves the name exactly, " +
-      "then case-insensitively, then by provider-prefixed suffix (so 'gpt-4o' finds 'azure/gpt-4o'). " +
+      "then case-insensitively, then by provider-prefixed suffix (so 'gpt-5.5' finds 'azure/gpt-5.5'). " +
       "Use this when you already know which model you are pricing.",
     inputSchema: {
       type: "object",
@@ -126,7 +126,7 @@ export const TOOLS: McpTool[] = [
         model: {
           type: "string",
           minLength: 1,
-          description: "Model name as the provider spells it, e.g. gpt-4o or claude-sonnet-4-6.",
+          description: "Model name as the provider spells it, e.g. gpt-5.5 or claude-sonnet-5-5.",
         },
       },
       required: ["model"],
@@ -147,7 +147,7 @@ export const TOOLS: McpTool[] = [
     inputSchema: {
       type: "object",
       properties: {
-        model: { type: "string", minLength: 1, description: "Model name, e.g. gpt-4o." },
+        model: { type: "string", minLength: 1, description: "Model name, e.g. gpt-5.5." },
         input_tokens: { type: "integer", minimum: 0, description: "Prompt tokens per call." },
         output_tokens: { type: "integer", minimum: 0, description: "Completion tokens per call." },
         cached_input_tokens: {
@@ -194,12 +194,18 @@ export const TOOLS: McpTool[] = [
     name: "list_model_deprecations",
     title: "List announced model retirements",
     description:
-      "List models with an upstream-announced retirement date, soonest first. Use this to check whether " +
-      "a model a user depends on is being retired, or to avoid recommending one that is.",
+      "List models with an upstream-announced retirement date that is still ahead, soonest first. Use this to " +
+      "check whether a model a user depends on is being retired, or to avoid recommending one that is. " +
+      "Set include_retired to also list models whose date has passed.",
     inputSchema: {
       type: "object",
       properties: {
         provider: { type: "string", description: "Optional provider slug to filter by." },
+        include_retired: {
+          type: "boolean",
+          default: false,
+          description: "Also list models already retired, which come first.",
+        },
         limit: { type: "integer", minimum: 1, maximum: 200, default: 50 },
       },
       additionalProperties: false,
@@ -480,7 +486,7 @@ async function getModelPricing(args: Record<string, unknown>): Promise<ToolResul
   if (!match) {
     return toolError(
       `"${model}" is not in the AgentCost catalogue. Use list_models with a query to find the right name — ` +
-        "catalogue names match the provider's own identifier, e.g. gpt-4o or claude-sonnet-4-6.",
+        "catalogue names match the provider's own identifier, e.g. gpt-5.5 or claude-sonnet-5-5.",
     );
   }
 
@@ -549,8 +555,11 @@ async function listDeprecations(args: Record<string, unknown>): Promise<ToolResu
   const provider = typeof args.provider === "string" ? args.provider.toLowerCase() : null;
   const limit = clampLimit(args.limit, 50);
 
+  const today = new Date().toISOString().slice(0, 10);
+
   const matched = Object.entries(catalog)
     .filter(([, entry]) => Boolean(entry.deprecation_date))
+    .filter(([, entry]) => args.include_retired === true || String(entry.deprecation_date) >= today)
     .filter(([, entry]) => !provider || (entry.provider ?? "").toLowerCase() === provider)
     .map(([modelName, entry]) => toRow(modelName, entry))
     .sort((a, b) => String(a.deprecation_date).localeCompare(String(b.deprecation_date)));
@@ -560,8 +569,8 @@ async function listDeprecations(args: Record<string, unknown>): Promise<ToolResu
   if (deprecations.length === 0) {
     return ok(
       provider
-        ? `No models from ${provider} have an announced retirement date.`
-        : "No models in the catalogue have an announced retirement date.",
+        ? `No models from ${provider} have an announced retirement date ahead.`
+        : "No models in the catalogue have an announced retirement date ahead.",
       { deprecations: [], returned: 0, matched: 0 },
     );
   }

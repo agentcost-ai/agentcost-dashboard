@@ -38,7 +38,7 @@ export async function GET(
     return jsonError(
       "bad_request",
       "No model name given.",
-      "Call /api/v1/pricing/{model_name}, e.g. /api/v1/pricing/gpt-4o. The whole catalogue is at /api/v1/pricing.",
+      "Call /api/v1/pricing/{model_name}, e.g. /api/v1/pricing/gpt-5.5. The whole catalogue is at /api/v1/pricing.",
     );
   }
 

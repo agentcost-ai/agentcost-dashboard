@@ -22,6 +22,7 @@ import {
   OnboardingScreen,
   LoadingSpinner,
 } from "@/hooks/useApiConfiguration";
+import { usePageRange } from "@/contexts/PersonalContext";
 
 /** Best-effort provider tag from the model id — purely cosmetic. */
 function providerOf(model: string): { name: string; className: string } {
@@ -39,7 +40,7 @@ function providerOf(model: string): { name: string; className: string } {
 
 export default function ModelsPage() {
   const { isConfigured } = useApiConfiguration();
-  const [timeRange, setTimeRange] = useState("7d");
+  const [timeRange, setTimeRange] = usePageRange();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [models, setModels] = useState<ModelStats[]>([]);

@@ -40,6 +40,7 @@ import {
   OnboardingScreen,
   LoadingSpinner,
 } from "@/hooks/useApiConfiguration";
+import { usePageRange } from "@/contexts/PersonalContext";
 
 /**
  * A step running more than once per run is the loop signal. One extra call
@@ -84,7 +85,7 @@ function EmptyState({ withPreDeploy = true }: { withPreDeploy?: boolean }) {
 
 export default function WorkflowsPage() {
   const { isConfigured } = useApiConfiguration();
-  const [timeRange, setTimeRange] = useState("7d");
+  const [timeRange, setTimeRange] = usePageRange();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showOnboarding, setShowOnboarding] = useState(false);

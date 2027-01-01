@@ -4,6 +4,7 @@
 
 import { isDemoMode } from "@/lib/demo/demo";
 import { resolveDemoRequest } from "@/lib/demo/demoApi";
+import type { Brief, PersonalState, PersonalUsage, Preferences } from "@/lib/personal";
 
 const DEFAULT_API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
@@ -1956,6 +1957,44 @@ class ApiClient {
 
   async logoutAll(): Promise<null> {
     return this.request("/v1/auth/logout-all", { method: "POST" }, "jwt");
+  }
+
+  // ── Personal ───────────────────────────────────────────────────────────
+
+  /** Record that the viewer is here; returns how the dashboard should open. */
+  async recordVisit(projectId: string): Promise<PersonalState> {
+    return this.request(`/v1/personal/projects/${projectId}/visit`, { method: "POST" }, "jwt");
+  }
+
+  async markCaughtUp(projectId: string): Promise<PersonalState> {
+    return this.request(`/v1/personal/projects/${projectId}/caught-up`, { method: "POST" }, "jwt");
+  }
+
+  async updatePersonalProject(
+    projectId: string,
+    changes: { followed_agents?: string[]; identities?: string[] | null },
+  ): Promise<PersonalState> {
+    return this.request(
+      `/v1/personal/projects/${projectId}`,
+      { method: "PATCH", body: JSON.stringify(changes) },
+      "jwt",
+    );
+  }
+
+  async updatePreferences(changes: Partial<Preferences>): Promise<Preferences> {
+    return this.request(
+      "/v1/personal/preferences",
+      { method: "PATCH", body: JSON.stringify(changes) },
+      "jwt",
+    );
+  }
+
+  async getBrief(projectId: string): Promise<Brief> {
+    return this.request(`/v1/personal/projects/${projectId}/brief`, {}, "jwt");
+  }
+
+  async getMyUsage(projectId: string, range: string = "7d"): Promise<PersonalUsage> {
+    return this.request(`/v1/personal/projects/${projectId}/me?range=${range}`, {}, "jwt");
   }
 
   // ── Notifications ──────────────────────────────────────────────────────

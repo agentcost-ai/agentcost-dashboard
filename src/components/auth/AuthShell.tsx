@@ -1,8 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { Grid2x2Plus } from "lucide-react";
+import { Check, Grid2x2Plus } from "lucide-react";
 import { FloatingPaths } from "@/components/auth/AuthComponents";
+
+const POINTS = [
+  "Free, with no card and no usage cap",
+  "Your prompts, replies and code never reach us",
+  "Open source under MIT: read it, or host it yourself",
+];
 
 export function AuthShell({
   children,
@@ -11,7 +17,7 @@ export function AuthShell({
 }) {
   return (
     <main className="relative min-h-screen md:h-screen md:overflow-hidden lg:grid lg:grid-cols-2">
-      {/* Left Panel - Branding & Testimonial */}
+      {/* Left Panel - Branding & what you get */}
       <div className="bg-[#0d0d0f] relative hidden h-full flex-col border-r border-neutral-800/50 p-10 lg:flex">
         <div className="from-background absolute inset-0 z-10 bg-linear-to-t to-transparent" />
 
@@ -21,18 +27,19 @@ export function AuthShell({
           <p className="text-xl font-semibold">AgentCost</p>
         </Link>
 
-        {/* Testimonial */}
-        <div className="z-10 mt-auto">
-          <blockquote className="space-y-2">
-            <p className="text-xl">
-              &ldquo;This platform has helped me track AI costs effectively and
-              optimize my spending. A must-have for any AI-powered
-              business.&rdquo;
-            </p>
-            <footer className="font-mono text-sm font-semibold">
-              ~ Kushagra
-            </footer>
-          </blockquote>
+        {/* Only claims a visitor can check: no quotes, no customer counts. */}
+        <div className="z-10 mt-auto max-w-md">
+          <p className="text-2xl font-medium leading-snug tracking-tight">
+            See which agent, session and model your AI spend goes to.
+          </p>
+          <ul className="mt-6 space-y-3 text-[15px] text-neutral-400">
+            {POINTS.map((point) => (
+              <li key={point} className="flex gap-3">
+                <Check className="mt-1 size-4 shrink-0 text-sky-400" aria-hidden />
+                {point}
+              </li>
+            ))}
+          </ul>
         </div>
 
         {/* Animated Background - persists across page transitions */}

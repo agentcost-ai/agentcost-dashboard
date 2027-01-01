@@ -48,7 +48,7 @@ track_costs.init(
 # OpenAI — automatically tracked
 from openai import OpenAI
 client = OpenAI()
-response = client.chat.completions.create(model="gpt-4o", messages=[{"role": "user", "content": "Hello!"}])
+response = client.chat.completions.create(model="gpt-5.5", messages=[{"role": "user", "content": "Hello!"}])
 
 # Anthropic — automatically tracked
 from anthropic import Anthropic
@@ -361,7 +361,7 @@ export AGENTCOST_WORKFLOW=refactor-run   # optional, names the run`}
             <CodeBlock
               language="bash"
               code={`# What do the prompt and skill files cost on every call?
-agentcost analyze ./agent --model gpt-4o
+agentcost analyze ./agent --model gpt-5.5
 
 # Record a test run with local mode, then project it to production
 agentcost analyze ./agent --events run.json --runs-per-day 2000`}
@@ -455,7 +455,7 @@ with track_costs.metadata(conversation_id="conv_456", step="routing"):
               code={`from agentcost import LimitReached
 
 try:
-    reply = client.chat.completions.create(model="gpt-4o", messages=messages)
+    reply = client.chat.completions.create(model="gpt-5.5", messages=messages)
 except LimitReached as e:
     # e.rule: paused | model | budget | run_cost | tool | read_only | tool_calls
     # Not retryable: the same call is refused until the rule changes.
@@ -646,7 +646,7 @@ async for chunk in llm.astream("Tell me a story"):
               language="json"
               code={`{
   "agent_name": "my-agent",
-  "model": "gpt-4o",
+  "model": "gpt-5.5",
   "input_tokens": 1500,
   "output_tokens": 80,
   "total_tokens": 1580,

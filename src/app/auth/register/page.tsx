@@ -87,6 +87,7 @@ export default function RegisterPage() {
   const [botToken, setBotToken] = useState<string | null>(null);
   // Turnstile tokens are single-use: remount the widget after a failed submit.
   const [botWidget, setBotWidget] = useState(0);
+  const [botBlocked, setBotBlocked] = useState(false);
   const botCheckPending = !!TURNSTILE_SITE_KEY && !botToken;
   const [policyVersions, setPolicyVersions] = useState({
     terms: "1.0",
@@ -491,7 +492,40 @@ export default function RegisterPage() {
           </label>
         </div>
 
-        <Turnstile key={botWidget} onToken={setBotToken} />
+        <Turnstile
+          key={botWidget}
+          onToken={(token) => {
+            setBotToken(token);
+            if (token) setBotBlocked(false);
+          }}
+          onUnavailable={() => {
+            setBotBlocked(true);
+            track("signup_bot_check_blocked");
+          }}
+        />
+        {/* Without this the button below stays disabled and nothing says why.
+            Google and GitHub sign-up do not need the check. */}
+        {botBlocked && !botToken && (
+          <div
+            role="alert"
+            className="rounded-xl border border-amber-500/20 bg-amber-500/8 p-4 text-[13px] leading-relaxed text-amber-200/90"
+          >
+            Our bot check couldn&apos;t load, often because of an ad or tracker blocker.
+            {(GOOGLE_CONFIGURED || GITHUB_CONFIGURED) &&
+              " Sign up with Google or GitHub above, which doesn't need it, or"}{" "}
+            <button
+              type="button"
+              onClick={() => {
+                setBotBlocked(false);
+                setBotWidget((n) => n + 1);
+              }}
+              className="font-medium text-white underline underline-offset-2 hover:text-neutral-200"
+            >
+              {GOOGLE_CONFIGURED || GITHUB_CONFIGURED ? "try the check again" : "Try the check again"}
+            </button>
+            .
+          </div>
+        )}
 
         {/* Submit */}
         <button

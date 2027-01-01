@@ -14,6 +14,8 @@ export const PUBLIC_ROUTES = [
   "/llm-pricing", // Per-model pricing pages, found through search.
   "/claude-code-cost-tracking", // Coding-agent guides, found through search.
   "/codex-cost-tracking",
+  "/ai-cost-per-pull-request", // What `agentcost pr` does; linked from its comments.
+  "/gpt-4o-shutdown", // OpenAI's January 14 retirements, found through search.
   "/integrations", // Framework integration pages, found through search.
   "/blog",
   "/changelog",

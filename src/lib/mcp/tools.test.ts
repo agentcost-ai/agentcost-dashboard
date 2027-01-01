@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TOOLS, TOOLS_BY_NAME, callTool } from "./tools";
 
@@ -201,6 +201,33 @@ describe("estimate_cost", () => {
 });
 
 describe("list_model_deprecations", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-08-01T12:00:00Z") });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("leaves out models already retired unless asked for them", async () => {
+    vi.setSystemTime(new Date("2026-10-01T12:00:00Z"));
+    withCatalog();
+    const names = async (args: Record<string, unknown>) =>
+      (
+        (await callTool("list_model_deprecations", args)).structuredContent as {
+          deprecations: { model: string }[];
+        }
+      ).deprecations.map((d) => d.model);
+    expect(await names({})).toEqual(["gpt-3.5-turbo"]);
+    expect(await names({ include_retired: true })).toEqual(["gemini-2-flash", "gpt-3.5-turbo"]);
+  });
+
+  it("still lists a model on its last day", async () => {
+    vi.setSystemTime(new Date("2026-12-31T12:00:00Z"));
+    withCatalog();
+    const res = await callTool("list_model_deprecations", {});
+    expect((res.structuredContent as { matched: number }).matched).toBe(1);
+  });
+
   it("lists only models with a date, soonest first", async () => {
     withCatalog();
     const res = await callTool("list_model_deprecations", {});

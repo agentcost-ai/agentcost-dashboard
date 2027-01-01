@@ -25,7 +25,7 @@ export async function POST(request: Request) {
     return jsonError(
       "bad_request",
       "Request body is not valid JSON.",
-      'Send Content-Type: application/json with a body like {"model": "gpt-4o", "input_tokens": 12000, "output_tokens": 800}.',
+      'Send Content-Type: application/json with a body like {"model": "gpt-5.5", "input_tokens": 12000, "output_tokens": 800}.',
     );
   }
 

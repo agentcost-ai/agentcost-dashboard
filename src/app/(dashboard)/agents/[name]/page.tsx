@@ -27,6 +27,8 @@ import {
 import { formatCurrency, formatNumber, formatLatency, cn } from "@/lib/utils";
 import { ACCENT, CHART_CHROME, TOOLTIP_CONTENT_STYLE } from "@/lib/palette";
 import { useApiConfiguration, OnboardingScreen, LoadingSpinner } from "@/hooks/useApiConfiguration";
+import { usePageRange } from "@/contexts/PersonalContext";
+import { FollowButton } from "@/components/personal/FollowButton";
 
 /* ─────────────────────────────────────────────
    One agent, read top to bottom: what it cost
@@ -200,7 +202,7 @@ export default function AgentPage() {
   const params = useParams<{ name: string }>();
   const agentName = decodeURIComponent(params.name);
   const { isConfigured } = useApiConfiguration();
-  const [timeRange, setTimeRange] = useState("7d");
+  const [timeRange, setTimeRange] = usePageRange();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [detail, setDetail] = useState<AgentDetail | null>(null);
@@ -307,7 +309,10 @@ export default function AgentPage() {
           </p>
         )}
       </div>
-      <TimeRangeSelector value={timeRange} onChange={setTimeRange} />
+      <div className="flex flex-wrap items-center gap-3">
+        <FollowButton agent={agentName} />
+        <TimeRangeSelector value={timeRange} onChange={setTimeRange} />
+      </div>
     </div>
   );
 

@@ -4,11 +4,13 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { TimeRangeSelector } from "@/components/layout/TimeRangeSelector";
 import { TableSkeleton } from "@/components/ui/Skeleton";
-import { StatBand, SectionCard } from "@/components/ui/Panels";
+import { StatBand, SectionCard, Segmented } from "@/components/ui/Panels";
 import { api, type AgentSummary, type OptimizationSuggestion } from "@/lib/api";
 import { formatCurrency, formatNumber, formatLatency, cn } from "@/lib/utils";
 import { ACCENT, ACCENT_SOFT } from "@/lib/palette";
 import { useApiConfiguration, OnboardingScreen, LoadingSpinner } from "@/hooks/useApiConfiguration";
+import { usePageRange, usePersonal } from "@/contexts/PersonalContext";
+import { FollowButton } from "@/components/personal/FollowButton";
 
 /* ─────────────────────────────────────────────
    Agents — a ranked ledger where every row
@@ -112,12 +114,14 @@ function Signal({ row }: { row: Row }) {
 
 export default function AgentsPage() {
   const { isConfigured } = useApiConfiguration();
-  const [timeRange, setTimeRange] = useState("7d");
+  const [timeRange, setTimeRange] = usePageRange();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [agents, setAgents] = useState<AgentSummary[]>([]);
   const [suggestions, setSuggestions] = useState<OptimizationSuggestion[]>([]);
   const [showOnboarding, setShowOnboarding] = useState(false);
+  const { followed, isFollowed } = usePersonal();
+  const [onlyFollowed, setOnlyFollowed] = useState(false);
 
   useEffect(() => {
     async function fetchData() {
@@ -159,6 +163,9 @@ export default function AgentsPage() {
       })),
     [agents, suggestions],
   );
+
+  // Unfollowing the last agent must not leave an empty table behind.
+  const filtering = onlyFollowed && followed.length > 0;
 
   const totals = useMemo(() => {
     const cost = agents.reduce((s, a) => s + a.total_cost, 0);
@@ -267,12 +274,25 @@ export default function AgentsPage() {
         title="Ranked by spend"
         description="Signal is the most expensive thing we can prove about the agent in this window. Open a row for the full picture."
         action={
-          <Link
-            href="/guardrails"
-            className="text-[12.5px] text-neutral-400 underline decoration-white/20 underline-offset-2 hover:text-white"
-          >
-            Manage guardrails
-          </Link>
+          <>
+            {followed.length > 0 && (
+              <Segmented
+                label="Which agents to show"
+                value={filtering ? "followed" : "all"}
+                options={[
+                  { value: "all", label: "All" },
+                  { value: "followed", label: "Following" },
+                ]}
+                onChange={(v) => setOnlyFollowed(v === "followed")}
+              />
+            )}
+            <Link
+              href="/guardrails"
+              className="ml-2 text-[12.5px] text-neutral-400 underline decoration-white/20 underline-offset-2 hover:text-white"
+            >
+              Manage guardrails
+            </Link>
+          </>
         }
       >
         {loading ? (
@@ -284,7 +304,7 @@ export default function AgentsPage() {
             <div className="min-w-275">
               <div
                 className={cn(
-                  "grid items-center gap-x-4 border-b border-white/6 px-5 py-2.5 text-[11px] font-medium uppercase tracking-[0.12em] text-neutral-500",
+                  "grid items-center gap-x-4 border-b border-white/6 py-2.5 pl-12 pr-5 text-[11px] font-medium uppercase tracking-[0.12em] text-neutral-500",
                   COLUMNS,
                 )}
               >
@@ -300,58 +320,64 @@ export default function AgentsPage() {
                 <span>Signal</span>
               </div>
               <div className="divide-y divide-white/5">
-                {rows.map((agent, index) => (
-                  <Link
-                    key={agent.agent_name}
-                    href={`/agents/${encodeURIComponent(agent.agent_name)}`}
-                    className={cn(
-                      "grid items-center gap-x-4 px-5 py-3 text-[13px] transition-colors hover:bg-white/3",
-                      COLUMNS,
-                    )}
-                  >
-                    <span className="text-[12px] tabular-nums text-neutral-600">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block truncate font-medium text-white">{agent.agent_name}</span>
-                      <span className="block truncate text-[12px] text-neutral-500">
-                        {agent.models.map((m) => m.model).join(" · ") || "—"}
+                {rows.map((agent, index) =>
+                  filtering && !isFollowed(agent.agent_name) ? null : (
+                    <div key={agent.agent_name} className="relative">
+                      <span className="absolute left-2.5 top-1/2 -translate-y-1/2">
+                        <FollowButton agent={agent.agent_name} compact />
                       </span>
-                    </span>
-                    <span className="text-right">
-                      <span className="block tabular-nums text-white">{formatCurrency(agent.total_cost)}</span>
-                      <span className="block text-[12px]">
-                        <Delta value={agent.cost_change_percent} />
-                      </span>
-                    </span>
-                    <span>
-                      <Trend
-                        data={agent.daily.map((d) => d.cost)}
-                        mark={agent.signal.kind === "repeated_work"}
-                      />
-                    </span>
-                    <span className="text-right tabular-nums text-neutral-300">{perRun(agent.cost_per_run)}</span>
-                    <span className="text-right tabular-nums text-neutral-300">
-                      {agent.cached_share !== null ? `${Math.round(agent.cached_share)}%` : <span className="text-neutral-600">—</span>}
-                    </span>
-                    <span
-                      className={cn(
-                        "text-right tabular-nums",
-                        agent.signal.kind === "failed_spend" ? "text-red-300" : "text-neutral-300",
-                      )}
-                    >
-                      {agent.failed_cost > 0 ? usd(agent.failed_cost) : <span className="text-neutral-600">—</span>}
-                    </span>
-                    <span className="text-right tabular-nums text-neutral-300">{formatLatency(agent.avg_latency_ms)}</span>
-                    <span className="text-[12.5px]">
-                      <Guardrail agent={agent} />
-                      {agent.signal.kind !== "breach" && <span className="text-neutral-600">—</span>}
-                    </span>
-                    <span className="text-[12.5px] leading-snug">
-                      <Signal row={agent} />
-                    </span>
-                  </Link>
-                ))}
+                      <Link
+                        href={`/agents/${encodeURIComponent(agent.agent_name)}`}
+                        className={cn(
+                          "grid items-center gap-x-4 py-3 pl-12 pr-5 text-[13px] transition-colors hover:bg-white/3",
+                          COLUMNS,
+                        )}
+                      >
+                        <span className="text-[12px] tabular-nums text-neutral-600">
+                          {String(index + 1).padStart(2, "0")}
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block truncate font-medium text-white">{agent.agent_name}</span>
+                          <span className="block truncate text-[12px] text-neutral-500">
+                            {agent.models.map((m) => m.model).join(" · ") || "—"}
+                          </span>
+                        </span>
+                        <span className="text-right">
+                          <span className="block tabular-nums text-white">{formatCurrency(agent.total_cost)}</span>
+                          <span className="block text-[12px]">
+                            <Delta value={agent.cost_change_percent} />
+                          </span>
+                        </span>
+                        <span>
+                          <Trend
+                            data={agent.daily.map((d) => d.cost)}
+                            mark={agent.signal.kind === "repeated_work"}
+                          />
+                        </span>
+                        <span className="text-right tabular-nums text-neutral-300">{perRun(agent.cost_per_run)}</span>
+                        <span className="text-right tabular-nums text-neutral-300">
+                          {agent.cached_share !== null ? `${Math.round(agent.cached_share)}%` : <span className="text-neutral-600">—</span>}
+                        </span>
+                        <span
+                          className={cn(
+                            "text-right tabular-nums",
+                            agent.signal.kind === "failed_spend" ? "text-red-300" : "text-neutral-300",
+                          )}
+                        >
+                          {agent.failed_cost > 0 ? usd(agent.failed_cost) : <span className="text-neutral-600">—</span>}
+                        </span>
+                        <span className="text-right tabular-nums text-neutral-300">{formatLatency(agent.avg_latency_ms)}</span>
+                        <span className="text-[12.5px]">
+                          <Guardrail agent={agent} />
+                          {agent.signal.kind !== "breach" && <span className="text-neutral-600">—</span>}
+                        </span>
+                        <span className="text-[12.5px] leading-snug">
+                          <Signal row={agent} />
+                        </span>
+                      </Link>
+                    </div>
+                  ),
+                )}
               </div>
             </div>
           </div>

@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { Fragment, useState, useEffect, useCallback, useMemo, type ReactNode } from "react";
 import Link from "next/link";
-import { RefreshCw, KeyRound, ArrowRight, Sparkles } from "lucide-react";
+import { RefreshCw, KeyRound, ArrowRight, SlidersHorizontal, Sparkles } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { StatBand } from "@/components/ui/Panels";
 import { TimeRangeSelector } from "@/components/layout/TimeRangeSelector";
@@ -46,6 +46,10 @@ import {
   OnboardingScreen,
   LoadingSpinner,
 } from "@/hooks/useApiConfiguration";
+import { usePageRange, usePersonal } from "@/contexts/PersonalContext";
+import { SinceLastVisit } from "@/components/personal/SinceLastVisit";
+import { YouCard } from "@/components/personal/YouCard";
+import { followedFirst, overviewOrder, type OverviewSection } from "@/lib/personal";
 import { OpenAIImportModal } from "@/components/onboarding/OpenAIImportModal";
 import { isDemoMode } from "@/lib/demo/demo";
 import { track } from "@/lib/analytics";
@@ -152,7 +156,8 @@ function TrackAppSnippetCard() {
 
 export default function DashboardPage() {
   const { isConfigured } = useApiConfiguration();
-  const [timeRange, setTimeRange] = useState("7d");
+  const [timeRange, setTimeRange] = usePageRange();
+  const { state: personal, followed, openPanel } = usePersonal();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showOnboarding, setShowOnboarding] = useState(false);
@@ -267,9 +272,21 @@ export default function DashboardPage() {
       topModel: byCalls[0] ?? null,
       failedCalls,
       costPer1k,
-      drivers: [...summaries].sort((a, b) => b.total_cost - a.total_cost).slice(0, 3),
     };
-  }, [agents, models, overview, summaries]);
+  }, [agents, models, overview]);
+
+  // The agents this person follows, when they follow any; the biggest spenders
+  // fill the row. Each keeps its own place in the ranking.
+  const featured = useMemo(() => {
+    const ranked = [...summaries]
+      .sort((a, b) => b.total_cost - a.total_cost)
+      .map((agent, i) => ({ agent, agent_name: agent.agent_name, rank: i + 1 }));
+    const mine = ranked.filter((r) => followed.includes(r.agent_name)).length;
+    return {
+      mine: Math.min(mine, 6),
+      rows: followedFirst(ranked, followed).slice(0, Math.max(3, Math.min(mine, 6))),
+    };
+  }, [summaries, followed]);
 
   // ── Which money the headline is ───────────────────────────────────────
   // Usage on a flat plan (Claude Code, Codex) is priced at API rates but is
@@ -334,6 +351,303 @@ export default function DashboardPage() {
     return <LoadingSpinner />;
   }
 
+  const sections: Record<OverviewSection, ReactNode> = {
+    // The bill, and what it could be
+    spend: (
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,2.1fr)_minmax(0,1fr)]">
+      {loading ? (
+        <>
+          <PanelSkeleton className="h-[30rem]" />
+          <PanelSkeleton className="h-[30rem]" />
+        </>
+      ) : overview ? (
+        <>
+          {/* Top to bottom: the number, how it got there, what it implies. */}
+          <section id="tour-spend" className={cn(SURFACE, "flex flex-col p-5 sm:p-7")}>
+            <Eyebrow>
+              {spend!.basis === "plan"
+                ? "Plan usage, at API rates"
+                : spend!.plan > 0
+                  ? "Metered spend"
+                  : "Spend"}
+            </Eyebrow>
+            <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-2">
+              <Money
+                value={spend!.value}
+                className="text-[3.25rem] font-light leading-none tracking-[-0.03em] text-white sm:text-[4rem]"
+              />
+              <SpendKind basis={spend!.basis} />
+              {spend!.hasPrevious && (
+                <span className="flex items-center gap-2 text-[12.5px] text-neutral-500">
+                  <Change percent={spend!.change} className="px-2.5 py-1 text-[12.5px]" />
+                  vs the previous {timeRange === "1h" ? "hour" : timeRange === "24h" ? "24 hours" : "window"}
+                </span>
+              )}
+            </div>
+
+            {!!overview.unpriced_calls && (
+              <p className="mt-3 text-sm text-amber-300">
+                Incomplete total. {formatNumber(overview.unpriced_calls)} of {formatNumber(overview.total_calls)} calls
+                {" "}had no price.{" "}
+                <Link href="/events" className="underline underline-offset-2">Review events</Link>
+              </p>
+            )}
+
+            {/* With plan usage in the window, every figure says which money it is. */}
+            {spend!.plan > 0 && (
+              <dl className="mt-4 grid max-w-xl grid-cols-1 gap-x-6 gap-y-1.5 text-[12.5px] sm:grid-cols-[auto_1fr]">
+                <dt className="text-neutral-400">Metered spend</dt>
+                <dd className="text-neutral-500">
+                  <span className="tabular-nums text-neutral-200">{usd(spend!.metered)}</span> · billed per
+                  token, counts against the budget
+                </dd>
+                <dt className="text-neutral-400">Plan usage</dt>
+                <dd className="text-neutral-500">
+                  <span className="tabular-nums text-neutral-200">{usd(spend!.plan)}</span> · covered by a
+                  subscription, valued at API rates, not billed
+                </dd>
+                <dt className="text-neutral-400">All usage at API rates</dt>
+                <dd className="text-neutral-500">
+                  <span className="tabular-nums text-neutral-200">{usd(spend!.all)}</span> · what the
+                  charts by agent and model below add up to
+                </dd>
+              </dl>
+            )}
+
+            <div className="mt-7 flex-1">
+              {spend!.series.length > 0 ? (
+                <MainTimeSeriesChart
+                  data={spend!.series}
+                  range={timeRange}
+                  spendLabel={
+                    spend!.basis === "plan" ? "Plan usage" : spend!.plan > 0 ? "Metered spend" : "Spend"
+                  }
+                />
+              ) : (
+                <div className="flex h-52 items-center justify-center text-neutral-500">
+                  No data available
+                </div>
+              )}
+            </div>
+
+            <dl className="mt-6 grid grid-cols-3 divide-x divide-white/6 border-t border-white/6 pt-5">
+              {[
+                [
+                  "Projected a month",
+                  usd(spend!.projectedMonthly),
+                  spend!.basis === "plan"
+                    ? "plan usage at this rate, not billed"
+                    : spend!.plan > 0
+                      ? "metered, at this run rate"
+                      : "at this run rate",
+                ],
+                [
+                  "Per call",
+                  usd(overview.avg_cost_per_call, 4),
+                  spend!.plan > 0 ? "average, all usage at API rates" : "average",
+                ],
+                [
+                  "Per 1K tokens",
+                  usd(insights.costPer1k, 4),
+                  spend!.plan > 0 ? "all usage at API rates" : "blended across models",
+                ],
+              ].map(([label, value, sub]) => (
+                <div key={label} className="px-5 first:pl-0 last:pr-0">
+                  <dt className="text-[12px] text-neutral-500">{label}</dt>
+                  <dd className="mt-1.5 text-[1.35rem] font-light leading-none tracking-tight tabular-nums text-white">
+                    {value}
+                  </dd>
+                  <dd className="mt-1.5 truncate text-[11.5px] text-neutral-600">{sub}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+
+          {/* Accent panel: the money on the table, or the run rate when
+              there is nothing to recommend yet. */}
+          <AccentPanel>
+              {savings && savings.total_potential_savings_monthly > 0 ? (
+                <>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="flex items-center gap-2.5 text-[14px] font-medium text-white">
+                      <span className="grid size-8 place-items-center rounded-lg bg-white/10 text-indigo-100">
+                        <Sparkles className="size-4" strokeWidth={1.75} aria-hidden />
+                      </span>
+                      Optimizations
+                    </span>
+                    <span className="rounded-lg bg-indigo-200 px-2.5 py-1 text-[11.5px] font-semibold text-[#0d0d14]">
+                      {savings.suggestion_count} found
+                    </span>
+                  </div>
+                  <p className="mt-9 text-[1.5rem] font-light tracking-tight text-white">Recoverable spend</p>
+                  <p className="mt-3 text-[2.75rem] font-light leading-none tracking-[-0.03em] text-white">
+                    <Money value={savings.total_potential_savings_monthly} />
+                  </p>
+                  <p className="mt-2 text-[13px] text-neutral-300">
+                    a month, {savings.total_potential_savings_percent.toFixed(0)}% of metered spend
+                  </p>
+                  <p className="mt-4 max-w-[34ch] text-[13.5px] leading-relaxed text-neutral-400">
+                    Estimated from the last {savings.window_days ?? 30} days of usage,
+                    whatever range is selected above, before you change anything.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="text-[1.5rem] font-light tracking-tight text-white">Run rate</p>
+                  <p className="mt-3 text-[2.75rem] font-light leading-none tracking-[-0.03em] text-white">
+                    <Money value={spend!.projectedMonthly} />
+                  </p>
+                  <p className="mt-2 text-[13px] text-neutral-300">
+                    {spend!.basis === "plan"
+                      ? "a month of plan usage at API rates, if this window repeats"
+                      : "a month if this window repeats"}
+                  </p>
+                  <p className="mt-5 max-w-[34ch] text-[13.5px] leading-relaxed text-neutral-300">
+                    Recommendations appear once there is enough usage to compare
+                    like with like.
+                  </p>
+                </>
+              )}
+
+              <div className="mt-auto space-y-2.5 pt-16">
+                <Link
+                  href="/optimizations"
+                  className="group flex items-center justify-center gap-2 rounded-xl bg-indigo-100 px-4 py-3.5 text-[13.5px] font-semibold text-[#0d0d14] shadow-[0_8px_30px_rgba(30,27,75,0.35)] transition-colors hover:bg-white"
+                >
+                  See what to change
+                  <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
+                </Link>
+                <Link
+                  href="/guardrails"
+                  className="flex items-center justify-center rounded-xl border border-white/25 bg-[#1e1b4b]/35 px-4 py-3.5 text-[13.5px] font-medium text-white backdrop-blur-md transition-colors hover:bg-[#1e1b4b]/50"
+                >
+                  Set a limit per agent
+                </Link>
+              </div>
+          </AccentPanel>
+        </>
+      ) : null}
+    </div>
+    ),
+    you: <YouCard range={timeRange} asked={personal?.preferences.focus === "mine"} />,
+    // Who drove it
+    agents: (
+      !loading && featured.rows.length > 0 && (
+      <section>
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2.5">
+              <Eyebrow>Where it went</Eyebrow>
+              <span className="rounded-full bg-white/6 px-2 py-0.5 text-[11.5px] text-neutral-300">
+                {summaries.length} agent{summaries.length === 1 ? "" : "s"}
+              </span>
+            </div>
+            <h2 className="mt-1.5 text-[1.6rem] font-light tracking-tight text-white">
+              {featured.mine === 0
+                ? "The agents behind the bill"
+                : featured.mine >= featured.rows.length
+                  ? "The agents you follow"
+                  : "The agents you follow, then the biggest"}
+            </h2>
+          </div>
+          <Link
+            href="/agents"
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/10 px-3.5 py-1.5 text-[12.5px] text-neutral-300 transition-colors hover:border-white/25 hover:text-white"
+          >
+            All agents
+            <ArrowRight className="size-3" aria-hidden />
+          </Link>
+        </div>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          {featured.rows.map(({ agent, rank }) => (
+            <TopAgentCard key={agent.agent_name} agent={agent} rank={rank} />
+          ))}
+        </div>
+      </section>
+    )
+    ),
+    // Volume and health
+    health: (
+      !loading && overview && (
+      <StatBand
+        items={[
+          {
+            label: "API calls",
+            value: formatNumber(overview.total_calls),
+            sub: `${formatNumber(overview.avg_tokens_per_call)} tokens per call`,
+          },
+          {
+            label: "Tokens",
+            value: formatNumber(overview.total_tokens),
+            sub: `${formatNumber(overview.total_input_tokens)} in · ${formatNumber(overview.total_output_tokens)} out`,
+          },
+          {
+            label: "Success rate",
+            value: formatPercentage(overview.success_rate),
+            sub:
+              insights.failedCalls > 0
+                ? `${formatNumber(insights.failedCalls)} failed calls`
+                : "no failures in window",
+            tone: overview.success_rate >= 97 ? undefined : "bad",
+          },
+          {
+            label: "Latency",
+            value: formatLatency(overview.avg_latency_ms),
+            sub:
+              overview.avg_latency_ms > 0
+                ? insights.slowestAgent
+                  ? `slowest: ${insights.slowestAgent.agent_name}`
+                  : "average"
+                : "not measured for these calls",
+          },
+          {
+            label: "Agents",
+            value: String(overview.distinct_agents ?? agents.length),
+            sub: insights.topAgent ? `top: ${insights.topAgent.agent_name}` : "none seen",
+          },
+          {
+            label: "Models",
+            value: String(overview.distinct_models ?? models.length),
+            sub: insights.topModel ? `most used: ${insights.topModel.model}` : "none seen",
+          },
+        ]}
+      />
+    )
+    ),
+    // Model share, and who spent it each day
+    breakdown: (
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+      <section className={cn(SURFACE, "p-5 sm:p-7")}>
+        <Eyebrow>{spend && spend.plan > 0 ? "By model · all usage at API rates" : "By model"}</Eyebrow>
+        <h3 className="mb-7 mt-1.5 text-[1.35rem] font-light tracking-tight text-white">Where the dollars land</h3>
+        {loading ? (
+          <ChartSkeleton />
+        ) : models.length > 0 ? (
+          <ModelShare data={models} totalModels={overview?.distinct_models} />
+        ) : (
+          <div className="flex h-60 items-center justify-center text-neutral-500">
+            No model data available
+          </div>
+        )}
+      </section>
+
+      <section className={cn(SURFACE, "p-5 sm:p-7")}>
+        <Eyebrow>{spend && spend.plan > 0 ? "By agent · all usage at API rates" : "By agent"}</Eyebrow>
+        <h3 className="mb-6 mt-1.5 text-[1.35rem] font-light tracking-tight text-white">Who spent it, day by day</h3>
+        {loading ? (
+          <ChartSkeleton />
+        ) : summaries.length > 0 ? (
+          <AgentDayStack agents={summaries} />
+        ) : (
+          <div className="flex h-60 items-center justify-center text-neutral-500">
+            No agent data available
+          </div>
+        )}
+      </section>
+    </div>
+    ),
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -374,6 +688,17 @@ export default function DashboardPage() {
             Refresh
           </button>
 
+          {personal && (
+            <button
+              type="button"
+              onClick={openPanel}
+              className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-white/6 px-3 py-1.5 text-[13px] text-neutral-400 transition-colors hover:border-white/12 hover:text-white sm:min-h-0"
+            >
+              <SlidersHorizontal size={14} aria-hidden />
+              Personalize
+            </button>
+          )}
+
           <TimeRangeSelector value={timeRange} onChange={setTimeRange} />
         </div>
       </div>
@@ -388,6 +713,8 @@ export default function DashboardPage() {
           </p>
         </Card>
       )}
+
+      <SinceLastVisit />
 
       {/* Zero-events state: quick OpenAI import entry point. Disappears the
           moment the project has any tracked events. */}
@@ -431,290 +758,9 @@ export default function DashboardPage() {
         overview.total_calls === 0 &&
         !isDemoMode() && <TrackAppSnippetCard />}
 
-      {/* The bill, and what it could be */}
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,2.1fr)_minmax(0,1fr)]">
-        {loading ? (
-          <>
-            <PanelSkeleton className="h-[30rem]" />
-            <PanelSkeleton className="h-[30rem]" />
-          </>
-        ) : overview ? (
-          <>
-            {/* Top to bottom: the number, how it got there, what it implies. */}
-            <section id="tour-spend" className={cn(SURFACE, "flex flex-col p-5 sm:p-7")}>
-              <Eyebrow>
-                {spend!.basis === "plan"
-                  ? "Plan usage, at API rates"
-                  : spend!.plan > 0
-                    ? "Metered spend"
-                    : "Spend"}
-              </Eyebrow>
-              <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-2">
-                <Money
-                  value={spend!.value}
-                  className="text-[3.25rem] font-light leading-none tracking-[-0.03em] text-white sm:text-[4rem]"
-                />
-                <SpendKind basis={spend!.basis} />
-                {spend!.hasPrevious && (
-                  <span className="flex items-center gap-2 text-[12.5px] text-neutral-500">
-                    <Change percent={spend!.change} className="px-2.5 py-1 text-[12.5px]" />
-                    vs the previous {timeRange === "1h" ? "hour" : timeRange === "24h" ? "24 hours" : "window"}
-                  </span>
-                )}
-              </div>
-
-              {!!overview.unpriced_calls && (
-                <p className="mt-3 text-sm text-amber-300">
-                  Incomplete total. {formatNumber(overview.unpriced_calls)} of {formatNumber(overview.total_calls)} calls
-                  {" "}had no price.{" "}
-                  <Link href="/events" className="underline underline-offset-2">Review events</Link>
-                </p>
-              )}
-
-              {/* With plan usage in the window, every figure says which money it is. */}
-              {spend!.plan > 0 && (
-                <dl className="mt-4 grid max-w-xl grid-cols-1 gap-x-6 gap-y-1.5 text-[12.5px] sm:grid-cols-[auto_1fr]">
-                  <dt className="text-neutral-400">Metered spend</dt>
-                  <dd className="text-neutral-500">
-                    <span className="tabular-nums text-neutral-200">{usd(spend!.metered)}</span> · billed per
-                    token, counts against the budget
-                  </dd>
-                  <dt className="text-neutral-400">Plan usage</dt>
-                  <dd className="text-neutral-500">
-                    <span className="tabular-nums text-neutral-200">{usd(spend!.plan)}</span> · covered by a
-                    subscription, valued at API rates, not billed
-                  </dd>
-                  <dt className="text-neutral-400">All usage at API rates</dt>
-                  <dd className="text-neutral-500">
-                    <span className="tabular-nums text-neutral-200">{usd(spend!.all)}</span> · what the
-                    charts by agent and model below add up to
-                  </dd>
-                </dl>
-              )}
-
-              <div className="mt-7 flex-1">
-                {spend!.series.length > 0 ? (
-                  <MainTimeSeriesChart
-                    data={spend!.series}
-                    range={timeRange}
-                    spendLabel={
-                      spend!.basis === "plan" ? "Plan usage" : spend!.plan > 0 ? "Metered spend" : "Spend"
-                    }
-                  />
-                ) : (
-                  <div className="flex h-52 items-center justify-center text-neutral-500">
-                    No data available
-                  </div>
-                )}
-              </div>
-
-              <dl className="mt-6 grid grid-cols-3 divide-x divide-white/6 border-t border-white/6 pt-5">
-                {[
-                  [
-                    "Projected a month",
-                    usd(spend!.projectedMonthly),
-                    spend!.basis === "plan"
-                      ? "plan usage at this rate, not billed"
-                      : spend!.plan > 0
-                        ? "metered, at this run rate"
-                        : "at this run rate",
-                  ],
-                  [
-                    "Per call",
-                    usd(overview.avg_cost_per_call, 4),
-                    spend!.plan > 0 ? "average, all usage at API rates" : "average",
-                  ],
-                  [
-                    "Per 1K tokens",
-                    usd(insights.costPer1k, 4),
-                    spend!.plan > 0 ? "all usage at API rates" : "blended across models",
-                  ],
-                ].map(([label, value, sub]) => (
-                  <div key={label} className="px-5 first:pl-0 last:pr-0">
-                    <dt className="text-[12px] text-neutral-500">{label}</dt>
-                    <dd className="mt-1.5 text-[1.35rem] font-light leading-none tracking-tight tabular-nums text-white">
-                      {value}
-                    </dd>
-                    <dd className="mt-1.5 truncate text-[11.5px] text-neutral-600">{sub}</dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
-
-            {/* Accent panel: the money on the table, or the run rate when
-                there is nothing to recommend yet. */}
-            <AccentPanel>
-                {savings && savings.total_potential_savings_monthly > 0 ? (
-                  <>
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="flex items-center gap-2.5 text-[14px] font-medium text-white">
-                        <span className="grid size-8 place-items-center rounded-lg bg-white/10 text-indigo-100">
-                          <Sparkles className="size-4" strokeWidth={1.75} aria-hidden />
-                        </span>
-                        Optimizations
-                      </span>
-                      <span className="rounded-lg bg-indigo-200 px-2.5 py-1 text-[11.5px] font-semibold text-[#0d0d14]">
-                        {savings.suggestion_count} found
-                      </span>
-                    </div>
-                    <p className="mt-9 text-[1.5rem] font-light tracking-tight text-white">Recoverable spend</p>
-                    <p className="mt-3 text-[2.75rem] font-light leading-none tracking-[-0.03em] text-white">
-                      <Money value={savings.total_potential_savings_monthly} />
-                    </p>
-                    <p className="mt-2 text-[13px] text-neutral-300">
-                      a month, {savings.total_potential_savings_percent.toFixed(0)}% of metered spend
-                    </p>
-                    <p className="mt-4 max-w-[34ch] text-[13.5px] leading-relaxed text-neutral-400">
-                      Estimated from the last {savings.window_days ?? 30} days of usage,
-                      whatever range is selected above, before you change anything.
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    <p className="text-[1.5rem] font-light tracking-tight text-white">Run rate</p>
-                    <p className="mt-3 text-[2.75rem] font-light leading-none tracking-[-0.03em] text-white">
-                      <Money value={spend!.projectedMonthly} />
-                    </p>
-                    <p className="mt-2 text-[13px] text-neutral-300">
-                      {spend!.basis === "plan"
-                        ? "a month of plan usage at API rates, if this window repeats"
-                        : "a month if this window repeats"}
-                    </p>
-                    <p className="mt-5 max-w-[34ch] text-[13.5px] leading-relaxed text-neutral-300">
-                      Recommendations appear once there is enough usage to compare
-                      like with like.
-                    </p>
-                  </>
-                )}
-
-                <div className="mt-auto space-y-2.5 pt-16">
-                  <Link
-                    href="/optimizations"
-                    className="group flex items-center justify-center gap-2 rounded-xl bg-indigo-100 px-4 py-3.5 text-[13.5px] font-semibold text-[#0d0d14] shadow-[0_8px_30px_rgba(30,27,75,0.35)] transition-colors hover:bg-white"
-                  >
-                    See what to change
-                    <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
-                  </Link>
-                  <Link
-                    href="/guardrails"
-                    className="flex items-center justify-center rounded-xl border border-white/25 bg-[#1e1b4b]/35 px-4 py-3.5 text-[13.5px] font-medium text-white backdrop-blur-md transition-colors hover:bg-[#1e1b4b]/50"
-                  >
-                    Set a limit per agent
-                  </Link>
-                </div>
-            </AccentPanel>
-          </>
-        ) : null}
-      </div>
-
-      {/* Who drove it */}
-      {!loading && insights.drivers.length > 0 && (
-        <section>
-          <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <div className="flex items-center gap-2.5">
-                <Eyebrow>Where it went</Eyebrow>
-                <span className="rounded-full bg-white/6 px-2 py-0.5 text-[11.5px] text-neutral-300">
-                  {summaries.length} agent{summaries.length === 1 ? "" : "s"}
-                </span>
-              </div>
-              <h2 className="mt-1.5 text-[1.6rem] font-light tracking-tight text-white">
-                The agents behind the bill
-              </h2>
-            </div>
-            <Link
-              href="/agents"
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/10 px-3.5 py-1.5 text-[12.5px] text-neutral-300 transition-colors hover:border-white/25 hover:text-white"
-            >
-              All agents
-              <ArrowRight className="size-3" aria-hidden />
-            </Link>
-          </div>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            {insights.drivers.map((agent, i) => (
-              <TopAgentCard key={agent.agent_name} agent={agent} rank={i + 1} />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Volume and health */}
-      {!loading && overview && (
-        <StatBand
-          items={[
-            {
-              label: "API calls",
-              value: formatNumber(overview.total_calls),
-              sub: `${formatNumber(overview.avg_tokens_per_call)} tokens per call`,
-            },
-            {
-              label: "Tokens",
-              value: formatNumber(overview.total_tokens),
-              sub: `${formatNumber(overview.total_input_tokens)} in · ${formatNumber(overview.total_output_tokens)} out`,
-            },
-            {
-              label: "Success rate",
-              value: formatPercentage(overview.success_rate),
-              sub:
-                insights.failedCalls > 0
-                  ? `${formatNumber(insights.failedCalls)} failed calls`
-                  : "no failures in window",
-              tone: overview.success_rate >= 97 ? undefined : "bad",
-            },
-            {
-              label: "Latency",
-              value: formatLatency(overview.avg_latency_ms),
-              sub:
-                overview.avg_latency_ms > 0
-                  ? insights.slowestAgent
-                    ? `slowest: ${insights.slowestAgent.agent_name}`
-                    : "average"
-                  : "not measured for these calls",
-            },
-            {
-              label: "Agents",
-              value: String(overview.distinct_agents ?? agents.length),
-              sub: insights.topAgent ? `top: ${insights.topAgent.agent_name}` : "none seen",
-            },
-            {
-              label: "Models",
-              value: String(overview.distinct_models ?? models.length),
-              sub: insights.topModel ? `most used: ${insights.topModel.model}` : "none seen",
-            },
-          ]}
-        />
-      )}
-
-      {/* Model share, and who spent it each day */}
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
-        <section className={cn(SURFACE, "p-5 sm:p-7")}>
-          <Eyebrow>{spend && spend.plan > 0 ? "By model · all usage at API rates" : "By model"}</Eyebrow>
-          <h3 className="mb-7 mt-1.5 text-[1.35rem] font-light tracking-tight text-white">Where the dollars land</h3>
-          {loading ? (
-            <ChartSkeleton />
-          ) : models.length > 0 ? (
-            <ModelShare data={models} totalModels={overview?.distinct_models} />
-          ) : (
-            <div className="flex h-60 items-center justify-center text-neutral-500">
-              No model data available
-            </div>
-          )}
-        </section>
-
-        <section className={cn(SURFACE, "p-5 sm:p-7")}>
-          <Eyebrow>{spend && spend.plan > 0 ? "By agent · all usage at API rates" : "By agent"}</Eyebrow>
-          <h3 className="mb-6 mt-1.5 text-[1.35rem] font-light tracking-tight text-white">Who spent it, day by day</h3>
-          {loading ? (
-            <ChartSkeleton />
-          ) : summaries.length > 0 ? (
-            <AgentDayStack agents={summaries} />
-          ) : (
-            <div className="flex h-60 items-center justify-center text-neutral-500">
-              No agent data available
-            </div>
-          )}
-        </section>
-      </div>
+      {overviewOrder(personal?.focus ?? "bill").map((name) => (
+        <Fragment key={name}>{sections[name]}</Fragment>
+      ))}
 
       <OpenAIImportModal
         isOpen={importOpen}

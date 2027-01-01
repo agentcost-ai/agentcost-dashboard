@@ -106,6 +106,28 @@ export const blogPosts: BlogPost[] = [
 
 export const changelogEntries: ChangelogEntry[] = [
   {
+    version: "v1.19.0",
+    date: "2026-12-31",
+    summary: "A dashboard that knows who is looking",
+    changes: [
+      "The Overview opens with what changed since you were last here, instead of a fixed window. It compares spend with the same hours in up to four earlier weeks, and names the agents that rose, fell, stopped, started failing or ran for the first time.",
+      "Your usage: your own sessions, spend and most expensive work in a project. It matches your confirmed email to the names on your calls, or asks which name is yours. It compares you with your own past, never with teammates.",
+      "Follow an agent with the star beside it. The agents you follow lead your sidebar and Overview, and smaller changes in them reach your catch-up.",
+      "Personalize sets what the Overview shows first and the range every page opens on. Until you choose, your role in the project decides. Choices are saved to your account, so they are the same on every device.",
+    ],
+  },
+  {
+    version: "v1.18.0",
+    date: "2026-12-29",
+    summary: "What each pull request cost in AI",
+    changes: [
+      "agentcost pr adds up the Claude Code and Codex calls behind a branch and prints the total by model. It reads the logs on your machine, so it needs no account and sends nothing. With --post it puts the total on the pull request as one comment, and with --auto on it keeps that comment current in a repository. In the Python package from 0.5.0.",
+      "New page: GPT-4o and GPT-4.1 leave OpenAI's API on January 14, 2027. It has a command that finds them in your code, what the replacement costs, and what breaks if you only change the name.",
+      "The MCP server's list_model_deprecations now lists retirements that are still ahead. It used to start with models retired long ago. Set include_retired to see those too.",
+      "If an ad blocker stops the bot check on the sign-up page, the page now says so and offers other ways to sign up. Before, the button stayed disabled with no explanation.",
+    ],
+  },
+  {
     version: "v1.17.0",
     date: "2026-11-30",
     summary: "Guardrails that act before the call",

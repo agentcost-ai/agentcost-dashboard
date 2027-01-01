@@ -18,6 +18,7 @@ import {
   PanelLeftOpen,
   Settings,
   ShieldCheck,
+  SlidersHorizontal,
   User,
   Users,
   Workflow,
@@ -30,7 +31,8 @@ import { api, type AgentStats } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { ProjectSwitcher } from "@/components/layout/ProjectSwitcher";
 import { useActiveProject } from "@/contexts/ActiveProjectContext";
-
+import { usePersonal } from "@/contexts/PersonalContext";
+import { followedFirst } from "@/lib/personal";
 
 type Item = { name: string; href: string; icon: LucideIcon };
 
@@ -56,6 +58,7 @@ const FOOTER: Item[] = [
 
 const VERSION = "v0.1.0";
 const TOP_AGENTS = 5;
+const MAX_FOLLOWED_SHOWN = 8;
 
 interface SidebarProps {
   mobileOpen?: boolean;
@@ -138,11 +141,18 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
   const pathname = usePathname();
   const { user, logout } = useAuth();
   const { activeProject } = useActiveProject();
-  const [collapsed, setCollapsed] = useState(false);
+  const { state: personal, preferences, followed, setPreferences, openPanel } = usePersonal();
+  const [collapsedHere, setCollapsedHere] = useState<boolean | null>(null);
+  const collapsed = collapsedHere ?? preferences.sidebar_collapsed ?? false;
+  const setCollapsed = (next: boolean) => {
+    setCollapsedHere(next);
+    setPreferences({ sidebar_collapsed: next });
+  };
   const isCollapsed = collapsed && !mobileOpen;
   const [menuOpen, setMenuOpen] = useState(false);
   const [breaching, setBreaching] = useState(0);
-  const [topAgents, setTopAgents] = useState<AgentStats[]>([]);
+  const [ranked, setRanked] = useState<AgentStats[]>([]);
+  const [brokenAvatar, setBrokenAvatar] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -170,15 +180,31 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
       })
       .catch(() => {});
     api
-      .getAgentStats("7d", TOP_AGENTS)
+      .getAgentStats("7d", 100)
       .then((rows) => {
-        if (!cancelled) setTopAgents(Array.isArray(rows) ? rows : []);
+        if (!cancelled) setRanked(Array.isArray(rows) ? rows : []);
       })
       .catch(() => {});
     return () => {
       cancelled = true;
     };
   }, [activeProject?.id]);
+
+  // The agents this person follows, or the top spenders until they follow one.
+  // A followed agent with no calls this week stays, because silence is news.
+  const shownAgents = (
+    followed.length > 0
+      ? followedFirst(ranked, followed)
+          .slice(0, ranked.filter((a) => followed.includes(a.agent_name)).length)
+          .map((a) => ({ name: a.agent_name, cost: a.total_cost as number | null }))
+          .concat(
+            followed
+              .filter((name) => !ranked.some((a) => a.agent_name === name))
+              .map((name) => ({ name, cost: null })),
+          )
+          .slice(0, MAX_FOLLOWED_SHOWN)
+      : ranked.slice(0, TOP_AGENTS).map((a) => ({ name: a.agent_name, cost: a.total_cost as number | null }))
+  ).map((a) => ({ ...a, rank: ranked.findIndex((r) => r.agent_name === a.name) }));
 
   const isActive = (href: string) => pathname === href || pathname.startsWith(href + "/");
   const activeAgent = pathname.startsWith("/agents/") ? decodeURIComponent(pathname.slice("/agents/".length)) : null;
@@ -254,15 +280,18 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
           {READ.map((item) => (
             <div key={item.href}>
               <NavItem item={item} active={isActive(item.href)} collapsed={isCollapsed} onClick={onMobileClose} />
-              {/* The top spenders, in the colours they carry on the charts */}
-              {item.href === "/agents" && !isCollapsed && topAgents.length > 0 && (
+              {/* In the colours they carry on the charts */}
+              {item.href === "/agents" && !isCollapsed && shownAgents.length > 0 && (
                 <div className="my-1 ml-[1.35rem] border-l border-white/8 pl-2">
-                  {topAgents.map((a, i) => {
-                    const active = activeAgent === a.agent_name;
+                  {followed.length > 0 && (
+                    <p className="px-2 pb-1 pt-0.5 text-[11px] text-neutral-600">Following</p>
+                  )}
+                  {shownAgents.map((a) => {
+                    const active = activeAgent === a.name;
                     return (
                       <Link
-                        key={a.agent_name}
-                        href={`/agents/${encodeURIComponent(a.agent_name)}`}
+                        key={a.name}
+                        href={`/agents/${encodeURIComponent(a.name)}`}
                         onClick={onMobileClose}
                         aria-current={active ? "page" : undefined}
                         className={cn(
@@ -273,11 +302,11 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
                         <span
                           aria-hidden
                           className="size-2 shrink-0 rounded-[3px]"
-                          style={{ backgroundColor: seriesColor(i) }}
+                          style={{ backgroundColor: a.rank >= 0 && a.rank < 8 ? seriesColor(a.rank) : "#525252" }}
                         />
-                        <span className="min-w-0 flex-1 truncate">{a.agent_name}</span>
+                        <span className="min-w-0 flex-1 truncate">{a.name}</span>
                         <span className={cn("shrink-0 text-[11px] tabular-nums", active ? "text-neutral-300" : "text-neutral-600")}>
-                          ${a.total_cost >= 100 ? a.total_cost.toFixed(0) : a.total_cost.toFixed(2)}
+                          {a.cost === null ? "quiet" : `$${a.cost >= 100 ? a.cost.toFixed(0) : a.cost.toFixed(2)}`}
                         </span>
                       </Link>
                     );
@@ -325,7 +354,19 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
           )}
         >
           <span className="grid size-8 shrink-0 place-items-center rounded-full bg-indigo-200 text-[11px] font-semibold text-[#0d0d14]">
-            {initials}
+            {user?.avatar_url && brokenAvatar !== user.avatar_url ? (
+              // A provider's photo (Google, GitHub), so no known size or host.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={user.avatar_url}
+                alt=""
+                referrerPolicy="no-referrer"
+                onError={() => setBrokenAvatar(user.avatar_url)}
+                className="size-8 rounded-full object-cover"
+              />
+            ) : (
+              initials
+            )}
           </span>
           {!isCollapsed && (
             <>
@@ -358,6 +399,20 @@ export function Sidebar({ mobileOpen = false, onMobileClose }: SidebarProps) {
               <User size={14} strokeWidth={1.75} />
               Account settings
             </Link>
+            {personal && (
+              <button
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onMobileClose?.();
+                  openPanel();
+                }}
+                className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-[13px] text-neutral-200 hover:bg-white/5 hover:text-white"
+              >
+                <SlidersHorizontal size={14} strokeWidth={1.75} />
+                Personalize
+              </button>
+            )}
             <button
               role="menuitem"
               onClick={async () => {
